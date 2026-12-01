@@ -5376,3 +5376,57 @@ html[data-motion="snappy"] .dash-head > * {
     border-radius: 0 52px 52px 0;
   }
 }
+
+/* ============================================ timetable: head stays put */
+
+/* The title, the tools and the Paint strip belong to the screen, not to the
+   scroll: only the grid moves. Painting a cell low in the week used to push
+   the toolbar out of sight, and the day columns slid under the tab bar. */
+#timetable.active {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#timetable > .view-head,
+#timetable > #tt-brush {
+  flex: 0 0 auto;
+}
+
+#timetable > .tt-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* ---- the Paint pin ---- */
+
+.brush-pin {
+  /* The strip scrolls sideways under many chips; the pin keeps its size. */
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 150ms ease-out, border-color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.brush-pin:hover {
+  color: var(--ink);
+  border-color: var(--muted);
+}
+
+.brush-pin[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}

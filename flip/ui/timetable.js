@@ -299,6 +299,10 @@
   function render(view) {
     if (!view || !grid) return;
     lastView = view;
+    /* Rebuilding the grid collapses it for a moment, and a scroller with no
+       height snaps back to the top. Keep the place the user was painting in. */
+    var scroller = document.querySelector(".tt-scroll");
+    var keepScroll = scroller ? scroller.scrollTop : 0;
     /* Read once: the setup card, the brush strip and every handler below use
        this same value, so nothing has to be re-rendered afterwards. */
     locked = Boolean(view.locked);
@@ -400,6 +404,7 @@
     grid.appendChild(addColumnCell());
     grid.appendChild(addRowCell(days.length));
 
+    if (scroller && keepScroll) scroller.scrollTop = keepScroll;
     renderSetup(view);
     renderBrush(view);
   }
@@ -734,7 +739,7 @@
       return;
     }
     var subjects = (view.subjects || []).filter(function (subject) {
-      return subject.inTimetable;
+      return subject.inTimetable || subject.pinned;
     });
     if (!subjects.length) {
       brush.hidden = true;
@@ -744,6 +749,31 @@
     brush.hidden = false;
     Board.clear(brush);
     brush.appendChild(Board.el("span", "brush-label", "Paint"));
+
+    /* One pin for the whole strip: while it is on, clearing cells down to an
+       empty week leaves the palette in place. Off, Reset starts from nothing. */
+    var pinnedAll = subjects.every(function (subject) {
+      return subject.pinned;
+    });
+    var pin = Board.el("button", "brush-pin");
+    pin.type = "button";
+    pin.setAttribute("aria-pressed", String(pinnedAll));
+    pin.title = pinnedAll ? "Unpin subjects" : "Keep subjects in Paint";
+    pin.setAttribute("aria-label", pin.title);
+    pin.innerHTML =
+      '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" ' +
+      'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M6.2 2.5h3.6M8 2.5v4.3L5.3 9.7a1 1 0 00-.3.7v.9h6v-.9a1 1 0 00-.3-.7L8 6.8V2.5M8 11.3v2.2"/></svg>';
+    pin.addEventListener("click", function () {
+      Board.action({
+        kind: "pinSubjects",
+        ids: subjects.map(function (subject) {
+          return subject.id;
+        }),
+        pinned: !pinnedAll,
+      });
+    });
+    brush.appendChild(pin);
 
     subjects.forEach(function (subject) {
       var colour = colourOf(subject.hue);

@@ -148,6 +148,10 @@ pub struct Board {
     /// True while the timetable is read-only: every editing control (paint,
     /// add, rename, delete, import) stays hidden until it is unlocked.
     pub locked: bool,
+    /// Subjects the Paint strip keeps even when no cell uses them any more, so
+    /// clearing a week does not take the palette with it.
+    #[serde(default)]
+    pub pinned_subjects: Vec<String>,
     /// When this board last changed, in milliseconds since the epoch. A sync
     /// keeps whichever copy carries the later stamp.
     #[serde(default)]
@@ -177,6 +181,7 @@ impl Default for Board {
             break_minutes: DEFAULT_BREAK,
             day_labels: BTreeMap::new(),
             locked: false,
+            pinned_subjects: Vec::new(),
             updated_ms: 0,
             updated_by: String::new(),
         }
@@ -329,6 +334,8 @@ impl Board {
         self.snoozed.retain(|id, _| task_ids.contains(id));
         self.never.retain(|id| task_ids.contains(id));
         self.subjects.retain(|s| !s.name.trim().is_empty());
+        let live: HashSet<String> = self.subjects.iter().map(|s| s.id.clone()).collect();
+        self.pinned_subjects.retain(|id| live.contains(id));
         /* Version 1 stored a hex colour; turn it into the nearest hue so the
         subject keeps the colour its owner chose. */
         for subject in &mut self.subjects {
@@ -561,6 +568,12 @@ pub enum BoardAction {
         subject_id: String,
         cells: Vec<CellRef>,
     },
+    /// Keeps the listed subjects in the Paint strip without a cell, or
+    /// releases them so an empty timetable takes them away again.
+    PinSubjects {
+        ids: Vec<String>,
+        pinned: bool,
+    },
     /// Removes a subject and every cell that used it.
     RemoveSubject {
         id: String,
@@ -705,6 +718,20 @@ impl Board {
                 to_period,
             } => self.move_cell(&from_day, &from_period, &to_day, &to_period),
             BoardAction::PaintCells { subject_id, cells } => self.paint_cells(&subject_id, &cells),
+            BoardAction::PinSubjects { ids, pinned } => {
+                for id in ids {
+                    if pinned {
+                        if self.subjects.iter().any(|s| s.id == id)
+                            && !self.pinned_subjects.contains(&id)
+                        {
+                            self.pinned_subjects.push(id);
+                        }
+                    } else {
+                        self.pinned_subjects.retain(|kept| kept != &id);
+                    }
+                }
+                Ok(())
+            }
             BoardAction::RemoveSubject { id } => self.remove_subject(&id),
             BoardAction::MovePeriod { id, offset } => self.move_period(&id, offset),
             BoardAction::AddDay { day } => self.add_day(&day),
@@ -767,7 +794,11 @@ impl Board {
                     .iter()
                     .filter_map(|t| t.subject_id.clone())
                     .collect();
-                self.subjects.retain(|s| linked.contains(&s.id));
+                // Pinned subjects stay too: the Paint strip outlives the reset
+                // until the user unpins it.
+                let pinned = self.pinned_subjects.clone();
+                self.subjects
+                    .retain(|s| linked.contains(&s.id) || pinned.contains(&s.id));
                 Ok(())
             }
             BoardAction::AddTask {
@@ -1643,6 +1674,8 @@ pub struct SubjectView {
     pub pending: usize,
     /// True when the subject still has a place on the timetable.
     pub in_timetable: bool,
+    /// True when the Paint strip pins it, cell or no cell.
+    pub pinned: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1794,6 +1827,14 @@ impl Board {
             seen
         };
 
+        /* The Paint strip keeps a subject after its last cell is cleared,
+        until the user takes the pin away. */
+        let pinned_ids: HashSet<&str> = self
+            .pinned_subjects
+            .iter()
+            .map(String::as_str)
+            .collect();
+
         let subjects = self
             .subjects
             .iter()
@@ -1811,6 +1852,7 @@ impl Board {
                 room: s.room.clone(),
                 pending: pending.get(s.id.as_str()).copied().unwrap_or(0),
                 in_timetable: cells.values().any(|c| c.subject_id == s.id),
+                pinned: pinned_ids.contains(s.id.as_str()),
             })
             .collect();
 
@@ -2423,6 +2465,56 @@ mod tests {
             !board.subjects.iter().any(|s| s.name == "Truy bài đầu giờ"),
             "a break label must not become a subject"
         );
+    }
+
+    #[test]
+    fn a_pinned_subject_outlives_a_reset_until_it_is_unpinned() {
+        let mut board = Board {
+            days: vec!["Mon".into()],
+            periods: vec![period("p1", "Period 1", "07:50", "08:35", false)],
+            subjects: vec![Subject {
+                id: "s1".into(),
+                name: "Toán".into(),
+                hue: 120.0,
+                room: String::new(),
+                legacy_color: String::new(),
+            }],
+            cells: [("Mon-p1".to_string(), "s1".to_string())]
+                .into_iter()
+                .collect(),
+            ..Board::default()
+        };
+        board
+            .apply(
+                BoardAction::PinSubjects {
+                    ids: vec!["s1".into()],
+                    pinned: true,
+                },
+                "2026-11-09",
+            )
+            .expect("pin");
+        board
+            .apply(BoardAction::ResetTimetable, "2026-11-09")
+            .expect("reset");
+
+        let view = board.view(date("2026-11-09"), 600);
+        assert_eq!(view.subjects.len(), 1, "the pin keeps the Paint chip");
+        assert!(view.subjects[0].pinned);
+        assert!(!view.subjects[0].in_timetable, "the reset cleared its cells");
+
+        board
+            .apply(
+                BoardAction::PinSubjects {
+                    ids: vec!["s1".into()],
+                    pinned: false,
+                },
+                "2026-11-09",
+            )
+            .expect("unpin");
+        board
+            .apply(BoardAction::ResetTimetable, "2026-11-09")
+            .expect("reset again");
+        assert!(board.subjects.is_empty(), "unpinned and empty means gone");
     }
 
     #[test]
