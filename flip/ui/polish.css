@@ -5393,11 +5393,18 @@ html[data-motion="snappy"] .dash-head > * {
   flex: 0 0 auto;
 }
 
+/* The gutter below the grid belongs to the scroll, not to the view: as view
+   padding it was a dead band under the last row. */
+#timetable {
+  padding-bottom: 0;
+}
+
 #timetable > .tt-scroll {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  padding-bottom: 26px;
 }
 
 /* ---- the Paint pin ---- */
