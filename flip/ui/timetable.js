@@ -734,6 +734,7 @@
 
   function renderBrush(view) {
     if (!brush) return;
+    var t = window.I18n ? window.I18n.t : function (text) { return text; };
     if (locked) {
       brush.hidden = true;
       return;
@@ -760,7 +761,7 @@
     var pin = Board.el("button", "icon-btn brush-pin");
     pin.type = "button";
     pin.setAttribute("aria-pressed", String(pinnedAll));
-    pin.title = pinnedAll ? "Unpin subjects" : "Keep subjects in Paint";
+    pin.title = t(pinnedAll ? "Unpin subjects" : "Keep subjects in the Paint strip");
     pin.setAttribute("aria-label", pin.title);
     pin.innerHTML =
       '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +

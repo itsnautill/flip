@@ -431,6 +431,8 @@
     "subject": "môn",
     "subjects": "môn",
     "Paint": "Tô màu",
+    "Keep subjects in the Paint strip": "Ghim môn học trong thanh Tô màu",
+    "Unpin subjects": "Bỏ ghim môn học",
     "Subjects": "Môn học",
     "Nothing to undo.": "Không có gì để hoàn tác.",
     "Nothing to redo.": "Không có gì để làm lại.",
