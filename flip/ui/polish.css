@@ -5402,31 +5402,33 @@ html[data-motion="snappy"] .dash-head > * {
 
 /* ---- the Paint pin ---- */
 
-.brush-pin {
-  /* The strip scrolls sideways under many chips; the pin keeps its size. */
+/* The same button as the window pin in the header: a circle on a panel that
+   fills with the accent while it is on. Only its size follows the strip. */
+#tt-brush .brush-pin {
   flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 30px;
   height: 30px;
+  min-height: 30px;
   padding: 0;
-  border: 1px solid var(--line-2);
   border-radius: 50%;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transition: color 150ms ease-out, border-color 150ms ease-out,
-    background-color 150ms ease-out;
+  background: var(--panel);
+  color: var(--ink-soft);
 }
 
-.brush-pin:hover {
+#tt-brush .brush-pin svg {
+  width: 15px;
+  height: 15px;
+}
+
+#tt-brush .brush-pin:hover {
+  background: var(--panel-2);
+  border-color: var(--line-2);
   color: var(--ink);
-  border-color: var(--muted);
 }
 
-.brush-pin[aria-pressed="true"] {
+#tt-brush .brush-pin[aria-pressed="true"],
+#tt-brush .brush-pin[aria-pressed="true"]:hover {
+  background: var(--accent);
   border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-ink, #fff);
 }

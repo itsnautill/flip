@@ -755,15 +755,16 @@
     var pinnedAll = subjects.every(function (subject) {
       return subject.pinned;
     });
-    var pin = Board.el("button", "brush-pin");
+    /* The window pin from the header, edge to edge: same icon, same pressed
+       fill, so the two pins read as one control. */
+    var pin = Board.el("button", "icon-btn brush-pin");
     pin.type = "button";
     pin.setAttribute("aria-pressed", String(pinnedAll));
     pin.title = pinnedAll ? "Unpin subjects" : "Keep subjects in Paint";
     pin.setAttribute("aria-label", pin.title);
     pin.innerHTML =
-      '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" ' +
-      'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M6.2 2.5h3.6M8 2.5v4.3L5.3 9.7a1 1 0 00-.3.7v.9h6v-.9a1 1 0 00-.3-.7L8 6.8V2.5M8 11.3v2.2"/></svg>';
+      '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<path d="M9 4h6M10 4v6l-2.2 3.2a1 1 0 0 0 .82 1.6h6.76a1 1 0 0 0 .82-1.6L14 10V4M12 15v5"></path></svg>';
     pin.addEventListener("click", function () {
       Board.action({
         kind: "pinSubjects",
