@@ -3231,6 +3231,53 @@ input[type="tel"]:focus-visible {
   transform: translateY(-50%);
 }
 
+/* ---- the day menu is a glyph in the heading, not a round icon button ----
+
+   Every .icon-btn is a 38px circle in the M3 layer, and that layer outranks
+   the 22px rule above: the day menu was drawn as a circle wider than the
+   34px heading, hanging over the first card under it. Keep the button inside
+   the heading and the day name clear of it. */
+
+/* .tt-grid in the selector: the M3 layer is loaded later and matches the
+   heading at the same weight, so the grid has to be named to win. */
+html[data-m3="on"] .tt-grid .tt-head {
+  padding: 0 26px;
+}
+
+html[data-m3="on"] .tt-head .tt-head-x,
+html[data-m3="on"] .tt-head .tt-head-menu {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+html[data-m3="on"] .tt-head .tt-head-menu:hover,
+html[data-m3="on"] .tt-head .tt-head-x:hover {
+  background: var(--state-hover);
+  color: var(--on-surface);
+}
+
+/* The button is centred by a translate, so press must not replace it. */
+html[data-m3="on"] .tt-head .tt-head-menu:active {
+  transform: translateY(-50%) scale(.94);
+}
+
+@media (pointer: coarse) {
+  html[data-m3="on"] .tt-grid .tt-head {
+    padding: 0 34px;
+  }
+
+  html[data-m3="on"] .tt-head .tt-head-x,
+  html[data-m3="on"] .tt-head .tt-head-menu {
+    width: 30px;
+    height: 30px;
+  }
+}
+
 /* ---- native pickers follow the theme ----
    Without this the open <select> list is drawn by Windows in light colours,
    which put pale text on white. */
@@ -5045,30 +5092,31 @@ html[data-motion="snappy"] .streak-cue * {
   }
 }
 
-/* -------------------------------------------------------- startup animation */
+/* -------------------------------------------------------- opening intro */
 
-/* The launch is a small piece of theatre. An empty stage, then an accent disc
-   in the middle. The disc breaks on its seam, the halves fly apart — gooey,
-   stretching and squashing as they go — and land exactly on the navigation
-   pill and the tool bar. Then the dashboard rises in underneath them, tile by
-   tile, with the arrival sound.
+/* The launch is a small piece of theatre on an empty stage: a point of light
+   appears in the middle, falls to the bottom middle, splits and runs up both
+   rounded edges, meets at the top middle with one pulse, and opens the app
+   from there in a soft expanding circle.
 
-   The outline of each half is driven by a transform that lands on the real bar
-   measured at runtime; the squish lives on the blob inside it, so the travel
-   can wobble all it likes and still finish on the pixel. The timeline lives in
-   index.html and starts on the first painted frame, so it is never over before
-   the window has drawn. Space skips it all, sound included. */
+   The light is drawn in one WebGL quad (boot.js). The stage below is always
+   the same near-black navy, whatever the app theme is, so the glow reads the
+   same in light and dark; the real UI is uncovered behind it, never a picture
+   of it. This cover is opaque from the first painted frame, so the window can
+   never flash white before the canvas has drawn. Nothing here changes layout:
+   blocks only fade and slide a few pixels, and finish exactly where they live. */
 
-/* Nothing of the app shows until the two halves have arrived. */
-html.flip-booting #chrome,
-html.flip-booting #app {
+html.flip-booting,
+html.flip-booting body {
+  background-color: #0b0e16;
+}
+
+html.flip-booting body::before {
   opacity: 0;
 }
 
-/* The handover: the app arrives under the pills, so its own bars fade in. */
-#chrome,
-#app {
-  transition: opacity .5s ease;
+body::before {
+  transition: opacity .7s cubic-bezier(.4, 0, .2, 1);
 }
 
 .boot-splash {
@@ -5078,258 +5126,31 @@ html.flip-booting #app {
   bottom: 0;
   left: 0;
   z-index: 400;
-  display: grid;
-  place-items: center;
-  background-color: var(--wash-base);
-  transition: background-color .55s ease;
+  overflow: hidden;
+  background-color: #0b0e16;
+  transition: opacity .26s ease;
 }
 
-/* A pool of the accent light on the empty stage, breathing while it waits.
-   The animation only scales it, so opacity stays with the transitions below
-   and the glow can dim into the page's own glow instead of cutting out. */
-.boot-splash::before {
-  content: "";
+.boot-glow {
   position: absolute;
   top: 0;
-  right: 0;
-  bottom: 0;
   left: 0;
-  background: radial-gradient(38% 34% at 50% 50%, var(--wash-a), transparent 70%);
-  opacity: .9;
-  animation: boot-bloom 3.4s ease-in-out infinite;
-  transition: opacity .6s cubic-bezier(.4, 0, .2, 1);
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: #0b0e16;
 }
 
-/* Take-off: the stage clears, so the halves cross the app's own backdrop. */
-.boot-splash.is-flying {
+/* Once the canvas has painted its first frame it owns the whole surface: the
+   cover colour would otherwise sit over the app and block the reveal. */
+.boot-splash.is-live,
+.boot-splash.is-live .boot-glow {
   background-color: transparent;
 }
 
-/* Off the stage: the waiting breath stops and the bloom dims, keeping a
-   little light under the halves while they travel. */
-.boot-splash.is-splitting::before {
-  animation-play-state: paused;
-  opacity: .5;
-}
-
-.boot-splash.is-flying::before {
-  opacity: .38;
-}
-
-/* Landed: the stage glow leaves over the same beat the page glow arrives. */
-.boot-splash.is-landing::before {
+.boot-splash.is-out {
   opacity: 0;
-  transition: opacity .7s cubic-bezier(.4, 0, .2, 1);
-}
-
-/* The dashboard's own glow waits for the handover, so the two never swap in a
-   single frame. */
-body::before {
-  transition: opacity .7s cubic-bezier(.4, 0, .2, 1);
-}
-
-html.flip-booting body::before {
-  opacity: 0;
-}
-
-/* The disc lands on screen with a little too much energy, then settles. */
-.boot-orb {
-  position: relative;
-  width: 120px;
-  height: 120px;
-  opacity: 0;
-  transform: scale(.7);
-  transition: opacity .34s ease, transform .55s cubic-bezier(.2, 1.14, .38, 1);
-}
-
-.boot-splash.is-armed .boot-orb {
-  opacity: 1;
-  transform: none;
-}
-
-/* The half is the geometry: it only translates and scales onto its bar. */
-.boot-half {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 50%;
-  height: 100%;
-  transform-origin: 0 0;
-  /* The box itself morphs to the bar, so its radius is never scaled
-     non-uniformly: the rounded ends stay true circles all the way. */
-  /* A long, flattening ease: quick off the mark, then it settles into the bar
-     instead of arriving at speed. */
-  transition:
-    transform .88s cubic-bezier(.18, .92, .22, 1),
-    width .88s cubic-bezier(.18, .92, .22, 1),
-    height .88s cubic-bezier(.18, .92, .22, 1),
-    border-radius .42s ease,
-    opacity .24s ease;
-}
-
-.boot-half-left {
-  border-radius: 60px 0 0 60px;
-}
-
-.boot-half-right {
-  left: 50%;
-  border-radius: 0 60px 60px 0;
-}
-
-/* The blob is the skin: it can squash, stretch and wobble without moving the
-   half's outline, so the landing stays exact. */
-.boot-blob {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  border-radius: inherit;
-  /* The bar's own surface: --panel at the same alpha, with its hairline ring.
-     The opaque value first is the fallback for webviews without color-mix. */
-  background-color: var(--panel);
-  background-color: color-mix(in srgb, var(--panel) 66%, transparent);
-  box-shadow:
-    0 10px 22px -14px rgba(0, 0, 0, .45),
-    inset 0 0 0 1px rgba(255, 255, 255, .05);
-  transform-origin: 50% 50%;
-  will-change: transform;
-}
-
-/* Alive while it waits: a slow jelly breath. */
-.boot-splash.is-armed:not(.is-splitting) .boot-blob {
-  animation: boot-breathe 2.2s ease-in-out infinite;
-}
-
-/* In the air the halves are full pills and they go gooey. */
-.boot-splash.is-flying .boot-half {
-  border-radius: 999px;
-}
-
-.boot-splash.is-flying .boot-blob {
-  animation: boot-goo .88s cubic-bezier(.18, .92, .22, 1) both;
-  box-shadow:
-    0 16px 30px -18px rgba(0, 0, 0, .5),
-    inset 0 0 0 1px rgba(255, 255, 255, .06);
-}
-
-/* Landed: one last flatten as the real bars fade in beneath. */
-.boot-splash.is-landing .boot-blob {
-  animation: boot-splat .3s cubic-bezier(.3, 1.3, .5, 1) both;
-}
-
-.boot-splash.is-landing .boot-half {
-  opacity: 0;
-  transition-delay: .04s;
-}
-
-/* The dashboard's own entrance: the tiles rise in, one behind the next. */
-html.boot-reveal .dash-head > *,
-html.boot-reveal #dash-grid > .widget {
-  animation: boot-tile .58s cubic-bezier(.2, .9, .25, 1.02) backwards;
-}
-
-html.boot-reveal .dash-head > *:nth-child(2) {
-  animation-delay: .04s;
-}
-
-html.boot-reveal #dash-grid > .widget:nth-child(2) {
-  animation-delay: .05s;
-}
-
-html.boot-reveal #dash-grid > .widget:nth-child(3) {
-  animation-delay: .1s;
-}
-
-html.boot-reveal #dash-grid > .widget:nth-child(4) {
-  animation-delay: .15s;
-}
-
-html.boot-reveal #dash-grid > .widget:nth-child(5) {
-  animation-delay: .2s;
-}
-
-html.boot-reveal #dash-grid > .widget:nth-child(6) {
-  animation-delay: .25s;
-}
-
-html.boot-reveal #dash-grid > .widget:nth-child(7) {
-  animation-delay: .3s;
-}
-
-html.boot-reveal #dash-grid > .widget:nth-child(n + 8) {
-  animation-delay: .34s;
-}
-
-@keyframes boot-bloom {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-
-  50% {
-    transform: scale(1.12);
-  }
-}
-
-@keyframes boot-breathe {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-
-  50% {
-    transform: scale(1.022, .984);
-  }
-}
-
-/* The whole trip as one deformation: stretch, lag, over-correct, splat. */
-@keyframes boot-goo {
-  0% {
-    transform: scale(1.01, .995);
-  }
-
-  26% {
-    transform: scale(1.07, .94);
-  }
-
-  52% {
-    transform: scale(.972, 1.028);
-  }
-
-  76% {
-    transform: scale(1.03, .975);
-  }
-
-  100% {
-    transform: scale(1, 1);
-  }
-}
-
-@keyframes boot-splat {
-  0% {
-    transform: scale(1.07, .94);
-  }
-
-  100% {
-    transform: scale(1, 1);
-  }
-}
-
-@keyframes boot-tile {
-  0% {
-    opacity: 0;
-    transform: translateY(16px) scale(.96);
-  }
-
-  70% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 1;
-    transform: none;
-  }
+  pointer-events: none;
 }
 
 /* A language change reloads the page in silence: no cover at all. */
@@ -5337,74 +5158,12 @@ html[data-quiet-boot="on"] .boot-splash {
   display: none;
 }
 
-/* Snappy and the system's reduced-motion setting both mean: no flight. */
-html[data-motion="snappy"] .boot-orb,
-html[data-motion="snappy"] .boot-half,
-html[data-motion="snappy"] .boot-blob,
-html[data-motion="snappy"] .boot-splash,
-html[data-motion="snappy"] #dash-grid > .widget,
-html[data-motion="snappy"] .dash-head > * {
-  transition: none !important;
-  animation: none !important;
-}
-
+/* Reduced motion: no light, no travel; boot.js leaves the cover up until the
+   app has painted, then fades it out in a fifth of a second. */
 @media (prefers-reduced-motion: reduce) {
-  .boot-orb,
-  .boot-half,
-  .boot-blob,
-  .boot-splash,
-  #chrome,
-  #app,
-  #dash-grid > .widget,
-  .dash-head > * {
-    transition: none;
-    animation: none;
+  .boot-splash {
+    transition: opacity .2s linear;
   }
-}
-
-@media (max-width: 640px) {
-  .boot-orb {
-    width: 104px;
-    height: 104px;
-  }
-
-  .boot-half-left {
-    border-radius: 52px 0 0 52px;
-  }
-
-  .boot-half-right {
-    border-radius: 0 52px 52px 0;
-  }
-}
-
-/* ============================================ timetable: head stays put */
-
-/* The title, the tools and the Paint strip belong to the screen, not to the
-   scroll: only the grid moves. Painting a cell low in the week used to push
-   the toolbar out of sight, and the day columns slid under the tab bar. */
-#timetable.active {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-#timetable > .view-head,
-#timetable > #tt-brush {
-  flex: 0 0 auto;
-}
-
-/* The gutter below the grid belongs to the scroll, not to the view: as view
-   padding it was a dead band under the last row. */
-#timetable {
-  padding-bottom: 0;
-}
-
-#timetable > .tt-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding-bottom: 26px;
 }
 
 /* ---- the Paint pin ---- */
