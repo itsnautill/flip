@@ -43,15 +43,17 @@
   if (quiet) doc.setAttribute("data-quiet-boot", "on");
   if (show) doc.classList.add("flip-booting");
 
-  /* One clock, in seconds. Everything drawn is a function of these. */
+  /* One clock, in milliseconds from the first frame. Everything drawn is a pure
+     function of this and nothing else, so seeking to a moment draws exactly
+     what a live run showed at that moment. T0 (the landing) is 1100. */
   var TIME = {
-    dot: 0.25,
-    dropStart: 0.25,
-    dropEnd: 0.8,
-    riseStart: 0.8,
-    riseEnd: 1.75,
-    meet: 1.78,
-    end: 2.6
+    dot: 250,
+    dropStart: 250,
+    dropEnd: 800,
+    riseStart: 800,
+    riseEnd: 1750,
+    meet: 1780,
+    end: 2600
   };
 
   var VERT = [
@@ -256,29 +258,29 @@
 
   function paint(now) {
     if (!gl) return;
-    var t = state === "run" ? (now - t0) / 1000 : state === "seek" ? frozen : 0;
-    frameUniforms(t, now);
+    var t = state === "run" ? now - t0 : state === "seek" ? frozen : 0;
+    frameUniforms(t);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (splash && !splash.classList.contains("is-live")) splash.classList.add("is-live");
     if (state === "run" && t >= TIME.end) finish();
   }
 
-  function frameUniforms(t, now) {
-    var dotOn = smooth(t / TIME.dot) * (1 - smooth((t - TIME.dot) / 0.1));
+  function frameUniforms(t) {
+    var dotOn = smooth(t / TIME.dot) * (1 - smooth((t - TIME.dot) / 100));
 
     var landP = clamp01((t - TIME.dropStart) / (TIME.dropEnd - TIME.dropStart));
     var dropY = 0.965 * cubicIn(t < TIME.dropEnd ? landP : 1);
-    var dropA = smooth((t - TIME.dropStart) / 0.12) * (1 - smooth((t - TIME.dropEnd) / 0.22));
-    var land = bell(t, TIME.dropEnd, 0.2);
+    var dropA = smooth((t - TIME.dropStart) / 120) * (1 - smooth((t - TIME.dropEnd) / 220));
+    var land = bell(t, TIME.dropEnd, 200);
 
     var riseP = smooth((t - TIME.riseStart) / (TIME.riseEnd - TIME.riseStart));
     var head = easeInOut(riseP);
-    var streamA = smooth((t - TIME.riseStart) / 0.16) * (1 - smooth((t - TIME.meet) / 0.28));
-    var meet = bell(t, TIME.meet, 0.24);
-    var meetR = 0.55 * smooth((t - TIME.meet + 0.06) / 0.36);
+    var streamA = smooth((t - TIME.riseStart) / 160) * (1 - smooth((t - TIME.meet) / 280));
+    var meet = bell(t, TIME.meet, 240);
+    var meetR = 0.55 * smooth((t - TIME.meet + 60) / 360);
 
-    gl.uniform1f(uni.uTime, now / 1000);
+    gl.uniform1f(uni.uTime, t / 1000);
     gl.uniform1f(uni.uDot, dotOn);
     gl.uniform1f(uni.uDropY, dropY);
     gl.uniform1f(uni.uDropA, dropA);
@@ -520,6 +522,7 @@
         t0 = performance.now();
         kick();
       },
+      /* t is milliseconds from the first frame. */
       seek: function (t) {
         if (!finished) cleanup();
         engine();
