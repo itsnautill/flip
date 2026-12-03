@@ -481,13 +481,22 @@
         rise = e.rise * (1 - k);
         seen = easeOut(tau / 0.4);
       }
+      /* After 800ms the curve is done: land exactly on zero rather than leave a
+         hundredth of a pixel behind, which would keep the block on its own
+         raster layer and cost it the glass behind it. */
+      if (tau >= 0.8) {
+        rise = 0;
+        seen = 1;
+      }
 
       var move = rise - lift;
-      var tf = Math.abs(move) < 0.01 ? "" : "translate3d(0," + move.toFixed(2) + "px,0)";
+      var tf = Math.abs(move) < 0.05 ? "" : "translate3d(0," + move.toFixed(2) + "px,0)";
       var op = seen >= 0.999 ? "1" : seen.toFixed(3);
       if (e.tf !== tf) {
         e.node.style.transform = tf;
         e.tf = tf;
+        /* the hint is only worth having while it moves */
+        if (!tf) e.node.style.willChange = "";
       }
       if (e.op !== op) {
         e.node.style.opacity = op;
