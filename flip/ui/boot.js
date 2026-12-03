@@ -242,7 +242,7 @@
     "  float lum = dot(emit, vec3(0.3333));",
     "  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);",
     "  emit += (n - 0.5) / 255.0 * smoothstep(0.0, 0.02, lum);",
-    "  float alpha = max(uCover, haloA * 0.25);",
+    "  float alpha = max(uCover, pressIn);",
     "  if (pressIn > 0.0) {",
     "    float top = -1.0 + uPress;",
     "    vec3 rc = palette(abs(p.x) / max(box.x, 1e-4) * 0.8 + uTime / 8.0 + 0.3);",
@@ -348,8 +348,12 @@
     var head = 0.55 * easeInOut((t - TIME.streamStart) / 1200);
     var streamA = smooth((t - TIME.streamStart) / 150) * (1 - smooth((t - 1800) / 700));
 
+    /* 1150-2000: the black cover lets the dashboard through. It leaves on an
+       ease-out and never comes back, so nothing tints the UI afterwards. */
+    var cover = 1 - easeOut((t - TIME.coverStart) / (TIME.coverEnd - TIME.coverStart));
+
     gl.uniform1f(uni.uTime, t / 1000);
-    gl.uniform1f(uni.uCover, 1);
+    gl.uniform1f(uni.uCover, cover);
     gl.uniform1f(uni.uStarP, starP);
     gl.uniform1f(uni.uStarY, starY);
     gl.uniform1f(uni.uStarS, starS);
@@ -429,6 +433,7 @@
     }
     for (var k = 0; k < nodes.length; k++) {
       nodes[k].start = TIME.waveStart + 450 * (nodes[k].dist / Math.max(far, 1));
+      nodes[k].rise = 16 * metrics.scale;
       nodes[k].node.style.willChange = "transform, opacity";
     }
     cast = nodes;
@@ -451,18 +456,33 @@
       : t < 1350 ? easeOut((t - TIME.pressStart) / 250)
         : t < 1500 ? 1
           : 1 - easeInOut((t - 1500) / 500);
+
     for (var i = 0; i < cast.length; i++) {
       var e = cast[i];
       var lift = 5 * Math.exp(-e.near / 330) * n;
-      if (Math.abs(lift) < 0.01) {
-        if (e.painted) {
-          e.node.style.transform = "";
-          e.painted = false;
-        }
-        continue;
+
+      /* the wave: each block waits its turn, then rises on a critically damped
+         curve, so it decelerates into place and never overshoots. */
+      var tau = (t - e.start) / 1000;
+      var rise = e.rise;
+      var seen = 0;
+      if (tau > 0) {
+        var k = 1 - (1 + 9 * tau) * Math.exp(-9 * tau);
+        rise = e.rise * (1 - k);
+        seen = easeOut(tau / 0.4);
       }
-      e.node.style.transform = "translate3d(0," + (-lift).toFixed(2) + "px,0)";
-      e.painted = true;
+
+      var move = rise - lift;
+      var tf = Math.abs(move) < 0.01 ? "" : "translate3d(0," + move.toFixed(2) + "px,0)";
+      var op = seen >= 0.999 ? "1" : seen.toFixed(3);
+      if (e.tf !== tf) {
+        e.node.style.transform = tf;
+        e.tf = tf;
+      }
+      if (e.op !== op) {
+        e.node.style.opacity = op;
+        e.op = op;
+      }
     }
   }
 
