@@ -317,11 +317,19 @@
 
   function paint(now) {
     if (!gl) return;
-    var t = state === "run" ? now - t0 : state === "seek" ? frozen : 0;
-    frameUniforms(t);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    applyUI(t);
+    /* While the app is still getting ready the stage holds the star at rest
+       rather than a blank cover. */
+    var t = state === "run" ? now - t0 : state === "seek" ? frozen : 300;
+    try {
+      frameUniforms(t);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      applyUI(t);
+    } catch (err) {
+      /* An intro is never worth a broken launch: drop it and show the app. */
+      if (window.console) console.warn("flip intro: frame", err);
+      return finish();
+    }
     if (splash && !splash.classList.contains("is-live")) splash.classList.add("is-live");
     if (state === "run" && t >= TIME.end) finish();
   }
@@ -596,14 +604,20 @@
   function ready() {
     return new Promise(function (resolve) {
       var settled = false;
+      var late = false;
       function fire() {
         if (settled) return;
         settled = true;
         requestAnimationFrame(function () {
-          requestAnimationFrame(resolve);
+          requestAnimationFrame(function () {
+            resolve(late);
+          });
         });
       }
-      var cap = setTimeout(fire, 4000);
+      var cap = setTimeout(function () {
+        late = true;
+        fire();
+      }, 4000);
       var waits = [];
       if (document.fonts && document.fonts.ready) waits.push(document.fonts.ready);
       if (window.__flipReady) waits.push(Promise.resolve());
@@ -617,8 +631,44 @@
     });
   }
 
-  function startShow() {
+  var skipping = false;
+
+  /* A click or a key ends the show: every block drops back to where it belongs,
+     the cover fades in 150ms, and the event never reaches the app underneath. */
+  function skip(event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+    }
+    if (finished || skipping || !splash) return;
+    skipping = true;
+    running = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    clearCast();
+    splash.classList.add("is-skip");
+    splash.classList.add("is-out");
+    later(finish, 160);
+  }
+
+  function listen(on) {
+    if (on) {
+      window.addEventListener("pointerdown", skip, true);
+      window.addEventListener("keydown", skip, true);
+    } else {
+      window.removeEventListener("pointerdown", skip, true);
+      window.removeEventListener("keydown", skip, true);
+    }
+  }
+
+  function startShow(timedOut) {
     if (finished || !running || state !== "hold") return;
+    if (timedOut) {
+      /* Slow start: do not keep the user waiting on a flourish. */
+      fadeOut();
+      return;
+    }
     state = "run";
     t0 = performance.now();
     buildCast();
@@ -639,6 +689,7 @@
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     window.removeEventListener("resize", resize);
+    listen(false);
     clearCast();
     doc.classList.remove("flip-booting");
 
@@ -695,6 +746,7 @@
     splash = node;
     canvas = c;
     if (!initGL()) return fadeOut();
+    listen(true);
     running = true;
     kick();
     ready().then(startShow);
@@ -712,6 +764,7 @@
         engine();
         state = "run";
         t0 = performance.now();
+        buildCast();
         kick();
       },
       /* t is milliseconds from the first frame. */
@@ -739,7 +792,12 @@
       ready().then(fadeOut);
       return;
     }
-    engine();
+    try {
+      engine();
+    } catch (err) {
+      if (window.console) console.warn("flip intro: start", err);
+      fadeOut();
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", begin);

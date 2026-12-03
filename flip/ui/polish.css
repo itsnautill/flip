@@ -5153,6 +5153,11 @@ body::before {
   pointer-events: none;
 }
 
+/* A click or key ends the show: the cover goes in about a sixth of a second. */
+.boot-splash.is-skip {
+  transition: opacity .15s cubic-bezier(.22, .61, .36, 1);
+}
+
 /* A language change reloads the page in silence: no cover at all. */
 html[data-quiet-boot="on"] .boot-splash {
   display: none;
