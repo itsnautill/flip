@@ -73,7 +73,8 @@
     "uniform float uCover;",    // the black cover's opacity
     "uniform float uStarP;",    // the star's presence
     "uniform float uStarY;",    // its centre, half-height units
-    "uniform float uStarS;",    // its size multiplier",
+    "uniform float uStarS;",    // its size multiplier
+    "uniform float uBloom;",    // the soft bloom where the star sinks in",
     "",
     "const vec3 STAGE = vec3(0.043, 0.055, 0.086);", // #0B0E16, the intro's own night
     "",
@@ -190,6 +191,18 @@
     "    emit += vec3(1.0, 0.995, 0.99) * core * 0.55 * uStarP;",
     "  }",
     "",
+    "",
+    "  /* the bloom at the landing: light spilling from the bottom middle. No ring,",
+    "     no flash: it swells once and lets go. */",
+    "  if (uBloom > 0.001) {",
+    "    vec2 bc = vec2(0.0, -1.0 + 0.02 * uScale * uCssPix);",
+    "    float rb = length(p - bc) / max(uScale * uCssPix, 1e-6);",
+    "    float inten = exp(-rb / 30.0) + exp(-rb / 80.0) * 0.25;",
+    "    float bang = atan(p.y - bc.y, p.x) / 6.2831853 + 0.5;",
+    "    vec3 bhue = palette(bang + uTime / 8.0 + 0.15);",
+    "    emit += bhue * inten * uBloom;",
+    "    haloA = max(haloA, inten * uBloom * 0.35);",
+    "  }",
     "  /* the calm rules: 70% of a normal glow, soft roll-off, a hair of dither */",
     "  emit = soft(emit * 0.7);",
     "  float lum = dot(emit, vec3(0.3333));",
@@ -267,17 +280,27 @@
   }
 
   function frameUniforms(t) {
-    /* the star fades in, holds with a ±2% breath at half a hertz, and leaves
-       the moment it lands (the glide arrives with the landing step) */
-    var starP = easeOut(t / 320) * (1 - smooth((t - TIME.land) / 200));
+    /* 0-1100: the star rests, breathing by two percent at half a hertz. */
+    var starP = easeOut(t / 320);
     var starS = 1 + 0.02 * Math.sin((t / 1000) * Math.PI * 2 * 0.5);
     var starY = -0.91; /* 95.5% down the window */
+
+    /* 1100-1500: it glides the last 4.5% into the bottom edge, shrinking to 15%
+       and fading out; the bloom opens where it went in. */
+    var landT = easeOut((t - TIME.land) / (TIME.landEnd - TIME.land));
+    if (t > TIME.land) {
+      starY -= 0.09 * landT;
+      starS *= 1 - 0.85 * landT;
+      starP *= 1 - landT;
+    }
+    var bloom = smooth((t - 1060) / 80) * Math.exp(-Math.max(0, t - TIME.land) / 300);
 
     gl.uniform1f(uni.uTime, t / 1000);
     gl.uniform1f(uni.uCover, 1);
     gl.uniform1f(uni.uStarP, starP);
     gl.uniform1f(uni.uStarY, starY);
     gl.uniform1f(uni.uStarS, starS);
+    gl.uniform1f(uni.uBloom, bloom);
   }
 
   function loop(now) {
@@ -349,7 +372,7 @@
     gl.vertexAttribPointer(attrs.aPos, 2, gl.FLOAT, false, 0, 0);
 
     var names = ["uRes", "uPix", "uCssPix", "uScale", "uCorner", "uInset", "uTime",
-      "uCover", "uStarP", "uStarY", "uStarS"];
+      "uCover", "uStarP", "uStarY", "uStarS", "uBloom"];
     for (var i = 0; i < names.length; i++) uni[names[i]] = gl.getUniformLocation(prog, names[i]);
 
     gl.disable(gl.DEPTH_TEST);
