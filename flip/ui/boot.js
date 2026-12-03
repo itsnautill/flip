@@ -74,7 +74,9 @@
     "uniform float uStarP;",    // the star's presence
     "uniform float uStarY;",    // its centre, half-height units
     "uniform float uStarS;",    // its size multiplier
-    "uniform float uBloom;",    // the soft bloom where the star sinks in",
+    "uniform float uBloom;",    // the soft bloom where the star sinks in
+    "uniform float uHead;",     // the stream heads, as a share of one side
+    "uniform float uStreamA;",  // the streams' opacity",
     "",
     "const vec3 STAGE = vec3(0.043, 0.055, 0.086);", // #0B0E16, the intro's own night
     "",
@@ -203,6 +205,27 @@
     "    emit += bhue * inten * uBloom;",
     "    haloA = max(haloA, inten * uBloom * 0.35);",
     "  }",
+    "",
+    "  /* the two streams: one arc-length parameter for both sides, mirrored, so",
+    "     they always agree. A long soft tail behind each head, a hair of light",
+    "     ahead of it; core, inner glow and wide bloom are three widths of one",
+    "     line, never boxes. */",
+    "  if (uStreamA > 0.001) {",
+    "    float L = 2.0 * (box.x - r) + 2.0 * (box.y - r) + 3.1415927 * r;",
+    "    float px = max(uScale * uCssPix, 1e-6);",
+    "    float sPx = s * L;",
+    "    float sh = uHead * L;",
+    "    float rel = sh - sPx;",
+    "    float lit = rel >= 0.0 ? exp(-rel / (0.22 * L)) : exp(rel / (16.0 * px));",
+    "    float breathe = 1.0 + 0.08 * sin(uTime * 3.1415927);",
+    "    vec3 sc = palette(s * 1.15 + uTime / 8.0);",
+    "    float core = exp(-pow(dist / (1.6 * px * breathe), 2.0)) * 0.5;",
+    "    float inner = exp(-dist / (10.0 * px * breathe));",
+    "    float wide = exp(-dist / (46.0 * px * breathe)) * 0.35;",
+    "    vec3 col = mix(sc, vec3(1.0), 0.35) * core + sc * (inner + wide);",
+    "    emit += col * lit * uStreamA * 0.55;",
+    "    haloA = max(haloA, (inner + wide) * lit * uStreamA * 0.25);",
+    "  }",
     "  /* the calm rules: 70% of a normal glow, soft roll-off, a hair of dither */",
     "  emit = soft(emit * 0.7);",
     "  float lum = dot(emit, vec3(0.3333));",
@@ -295,12 +318,20 @@
     }
     var bloom = smooth((t - 1060) / 80) * Math.exp(-Math.max(0, t - TIME.land) / 300);
 
+    /* 1100-2300: two streams run from the bottom middle out along the
+       bottom edge, round the corner and halfway up the side. They fade in
+       gently and are gone by 2500. */
+    var head = 0.55 * easeInOut((t - TIME.streamStart) / 1200);
+    var streamA = smooth((t - TIME.streamStart) / 150) * (1 - smooth((t - 1800) / 700));
+
     gl.uniform1f(uni.uTime, t / 1000);
     gl.uniform1f(uni.uCover, 1);
     gl.uniform1f(uni.uStarP, starP);
     gl.uniform1f(uni.uStarY, starY);
     gl.uniform1f(uni.uStarS, starS);
     gl.uniform1f(uni.uBloom, bloom);
+    gl.uniform1f(uni.uHead, head);
+    gl.uniform1f(uni.uStreamA, streamA);
   }
 
   function loop(now) {
@@ -372,7 +403,7 @@
     gl.vertexAttribPointer(attrs.aPos, 2, gl.FLOAT, false, 0, 0);
 
     var names = ["uRes", "uPix", "uCssPix", "uScale", "uCorner", "uInset", "uTime",
-      "uCover", "uStarP", "uStarY", "uStarS", "uBloom"];
+      "uCover", "uStarP", "uStarY", "uStarS", "uBloom", "uHead", "uStreamA"];
     for (var i = 0; i < names.length; i++) uni[names[i]] = gl.getUniformLocation(prog, names[i]);
 
     gl.disable(gl.DEPTH_TEST);
