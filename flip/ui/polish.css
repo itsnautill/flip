@@ -5094,21 +5094,18 @@ html[data-motion="snappy"] .streak-cue * {
 
 /* -------------------------------------------------------- opening intro */
 
-/* The launch is quiet on purpose: a small four-point star rests low in the
-   middle of the window inside a soft coloured halo, sinks into the bottom edge,
-   and two streams run up the sides while the bottom edge gives a soft press and
-   the dashboard rises into place from the bottom up.
+/* The launch is one small thing on a black stage: a white four-point star
+   fades in at the centre, holds for a breath, falls into the bottom edge and is
+   gone. Then the dashboard simply comes up from black, in place, and settles.
 
-   The light is drawn in one WebGL quad (boot.js). The stage below is always
-   the same near-black navy, whatever the app theme is, so the glow reads the
-   same in light and dark; the real UI is uncovered behind it, never a picture
-   of it. This cover is opaque from the first painted frame, so the window can
-   never flash white before the canvas has drawn. Nothing here changes layout:
-   blocks only fade and slide a few pixels, and finish exactly where they live. */
+   The star is drawn in one WebGL quad (boot.js). The stage is black whatever
+   the app theme is, and it is opaque from the first painted frame, so the
+   window can never flash the theme background before the canvas has drawn. The
+   UI itself never moves during the intro: only the black cover over it lifts. */
 
 html.flip-booting,
 html.flip-booting body {
-  background-color: #0b0e16;
+  background-color: #000;
 }
 
 html.flip-booting body::before {
@@ -5127,7 +5124,7 @@ body::before {
   left: 0;
   z-index: 400;
   overflow: hidden;
-  background-color: #0b0e16;
+  background-color: #000;
   transition: opacity .26s ease;
 }
 
@@ -5138,7 +5135,7 @@ body::before {
   display: block;
   width: 100%;
   height: 100%;
-  background-color: #0b0e16;
+  background-color: #000;
 }
 
 /* Once the canvas has painted its first frame it owns the whole surface: the
