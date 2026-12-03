@@ -76,7 +76,8 @@
     "uniform float uStarS;",    // its size multiplier
     "uniform float uBloom;",    // the soft bloom where the star sinks in
     "uniform float uHead;",     // the stream heads, as a share of one side
-    "uniform float uStreamA;",  // the streams' opacity",
+    "uniform float uStreamA;",  // the streams' opacity
+    "uniform float uPress;",    // the press bulge, height in half-height units",
     "",
     "const vec3 STAGE = vec3(0.043, 0.055, 0.086);", // #0B0E16, the intro's own night
     "",
@@ -226,12 +227,32 @@
     "    emit += col * lit * uStreamA * 0.55;",
     "    haloA = max(haloA, (inner + wide) * lit * uStreamA * 0.25);",
     "  }",
+    "",
+    "  /* the press: the bottom edge gives a little, pushing a dark rounded",
+    "     shape into the window with a thin coloured rim. No ring, no bounce. */",
+    "  float pressIn = 0.0;",
+    "  if (uPress > 0.001 * uCssPix) {",
+    "    float top = -1.0 + uPress;",
+    "    float aa = 0.75 * uPix;",
+    "    pressIn = 1.0 - smoothstep(top - aa, top + aa, p.y);",
+    "  }",
+    "",
     "  /* the calm rules: 70% of a normal glow, soft roll-off, a hair of dither */",
     "  emit = soft(emit * 0.7);",
     "  float lum = dot(emit, vec3(0.3333));",
     "  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);",
     "  emit += (n - 0.5) / 255.0 * smoothstep(0.0, 0.02, lum);",
     "  float alpha = max(uCover, haloA * 0.25);",
+    "  if (pressIn > 0.0) {",
+    "    float top = -1.0 + uPress;",
+    "    vec3 rc = palette(abs(p.x) / max(box.x, 1e-4) * 0.8 + uTime / 8.0 + 0.3);",
+    "    float rim = exp(-pow((p.y - top) / (0.6 * uPix), 2.0));",
+    "    float spill = exp(-max(p.y - top, 0.0) / (7.0 * uScale * uCssPix)) * 0.12;",
+    "    emit = mix(emit, vec3(0.0), pressIn);",
+    "    emit += rc * rim * 0.40;",
+    "    emit += rc * spill * (1.0 - pressIn);",
+    "    alpha = max(alpha, pressIn);",
+    "  }",
     "  gl_FragColor = vec4(STAGE * uCover + emit, alpha);",
     "}"
   ].join("\n");
@@ -252,6 +273,8 @@
   var finished = false;
   var timers = [];
   var dpr = 1;
+  /* Filled on resize; the frame reads only these, never the DOM. */
+  var metrics = { cssPix: 0.0036, scale: 1, halfW: 1, width: 1280, height: 720 };
 
   function later(fn, ms) {
     timers.push(setTimeout(function () {
@@ -298,6 +321,7 @@
     frameUniforms(t);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    applyUI(t);
     if (splash && !splash.classList.contains("is-live")) splash.classList.add("is-live");
     if (state === "run" && t >= TIME.end) finish();
   }
@@ -332,6 +356,13 @@
     gl.uniform1f(uni.uBloom, bloom);
     gl.uniform1f(uni.uHead, head);
     gl.uniform1f(uni.uStreamA, streamA);
+
+    /* 1100-2000: the bottom edge gives 18px, holds, and eases back. */
+    var pressA = t < TIME.pressStart ? 0
+      : t < 1350 ? easeOut((t - TIME.pressStart) / 250)
+        : t < 1500 ? 1
+          : 1 - easeInOut((t - 1500) / 500);
+    gl.uniform1f(uni.uPress, pressA * 18 * metrics.scale * metrics.cssPix);
   }
 
   function loop(now) {
@@ -344,6 +375,95 @@
   function kick() {
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
+  }
+
+
+  /* ------------------------------------------------------------- the cast
+
+     The blocks that rise and nudge: the nav pill, the tools pill, the title,
+     the two head buttons and every card. Their boxes are measured once, when
+     the intro starts, so no frame ever asks the layout engine anything. */
+
+  var cast = null;
+
+  function landing() {
+    return { x: metrics.width / 2, y: metrics.height };
+  }
+
+  function buildCast() {
+    var nodes = [];
+    function add(node) {
+      if (!node) return;
+      var box = node.getBoundingClientRect();
+      if (box.width < 2 || box.height < 2) return;
+      nodes.push({ node: node, box: box });
+    }
+    add(document.getElementById("tabs"));
+    add(document.querySelector(".chrome-right"));
+    add(document.querySelector(".dash-head .view-title"));
+    add(document.getElementById("dash-arrange"));
+    add(document.getElementById("dash-new-task"));
+    var grid = document.getElementById("dash-grid");
+    if (grid) {
+      var kids = grid.children;
+      for (var i = 0; i < kids.length; i++) add(kids[i]);
+    }
+    if (!nodes.length) {
+      cast = null;
+      return;
+    }
+
+    var p = landing();
+    var far = 0;
+    for (var j = 0; j < nodes.length; j++) {
+      var b = nodes[j].box;
+      var dx = Math.max(b.left - p.x, 0, p.x - b.right);
+      var dy = Math.max(b.top - p.y, 0, p.y - b.bottom);
+      var near = Math.sqrt(dx * dx + dy * dy);
+      var cx = b.left + b.width / 2;
+      var cy = b.top + b.height / 2;
+      var mid = Math.sqrt((cx - p.x) * (cx - p.x) + (cy - p.y) * (cy - p.y));
+      nodes[j].near = near;
+      nodes[j].dist = 0.5 * near + 0.5 * mid;
+      if (nodes[j].dist > far) far = nodes[j].dist;
+    }
+    for (var k = 0; k < nodes.length; k++) {
+      nodes[k].start = TIME.waveStart + 450 * (nodes[k].dist / Math.max(far, 1));
+      nodes[k].node.style.willChange = "transform, opacity";
+    }
+    cast = nodes;
+  }
+
+  function clearCast() {
+    if (!cast) return;
+    for (var i = 0; i < cast.length; i++) {
+      cast[i].node.style.transform = "";
+      cast[i].node.style.opacity = "";
+      cast[i].node.style.willChange = "";
+    }
+    cast = null;
+  }
+
+  function applyUI(t) {
+    if (!cast) return;
+    /* the nudge: a hint of the push, gone by 2000 */
+    var n = t < TIME.pressStart ? 0
+      : t < 1350 ? easeOut((t - TIME.pressStart) / 250)
+        : t < 1500 ? 1
+          : 1 - easeInOut((t - 1500) / 500);
+    for (var i = 0; i < cast.length; i++) {
+      var e = cast[i];
+      var lift = 5 * Math.exp(-e.near / 330) * n;
+      if (Math.abs(lift) < 0.01) {
+        if (e.painted) {
+          e.node.style.transform = "";
+          e.painted = false;
+        }
+        continue;
+      }
+      e.node.style.transform = "translate3d(0," + (-lift).toFixed(2) + "px,0)";
+      e.painted = true;
+    }
   }
 
   /* ------------------------------------------------------------------ gl */
@@ -403,7 +523,7 @@
     gl.vertexAttribPointer(attrs.aPos, 2, gl.FLOAT, false, 0, 0);
 
     var names = ["uRes", "uPix", "uCssPix", "uScale", "uCorner", "uInset", "uTime",
-      "uCover", "uStarP", "uStarY", "uStarS", "uBloom", "uHead", "uStreamA"];
+      "uCover", "uStarP", "uStarY", "uStarS", "uBloom", "uHead", "uStreamA", "uPress"];
     for (var i = 0; i < names.length; i++) uni[names[i]] = gl.getUniformLocation(prog, names[i]);
 
     gl.disable(gl.DEPTH_TEST);
@@ -434,6 +554,11 @@
     }
     gl.viewport(0, 0, w, h);
     gl.clearColor(0.043, 0.055, 0.086, 1);
+    metrics.cssPix = 2 / Math.max(1, window.innerHeight);
+    metrics.scale = Math.min(1.6, Math.max(0.75, window.innerWidth / 1280));
+    metrics.halfW = window.innerWidth / Math.max(1, window.innerHeight);
+    metrics.width = window.innerWidth;
+    metrics.height = window.innerHeight;
     gl.uniform2f(uni.uRes, w, h);
     gl.uniform1f(uni.uPix, 2 / h);
     gl.uniform1f(uni.uCssPix, 2 / Math.max(1, window.innerHeight));
@@ -476,6 +601,7 @@
     if (finished || !running || state !== "hold") return;
     state = "run";
     t0 = performance.now();
+    buildCast();
     kick();
   }
 
@@ -493,6 +619,7 @@
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     window.removeEventListener("resize", resize);
+    clearCast();
     doc.classList.remove("flip-booting");
 
     var node = splash;
@@ -572,6 +699,7 @@
         if (!finished) cleanup();
         engine();
         state = "seek";
+        buildCast();
         frozen = Math.max(0, Number(t) || 0);
         kick();
       }
