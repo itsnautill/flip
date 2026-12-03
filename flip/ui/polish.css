@@ -5094,10 +5094,10 @@ html[data-motion="snappy"] .streak-cue * {
 
 /* -------------------------------------------------------- opening intro */
 
-/* The launch is a small piece of theatre on an empty stage: a point of light
-   appears in the middle, falls to the bottom middle, splits and runs up both
-   rounded edges, meets at the top middle with one pulse, and opens the app
-   from there in a soft expanding circle.
+/* The launch is quiet on purpose: a small four-point star rests low in the
+   middle of the window inside a soft coloured halo, sinks into the bottom edge,
+   and two streams run up the sides while the bottom edge gives a soft press and
+   the dashboard rises into place from the bottom up.
 
    The light is drawn in one WebGL quad (boot.js). The stage below is always
    the same near-black navy, whatever the app theme is, so the glow reads the

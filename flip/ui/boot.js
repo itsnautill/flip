@@ -1,19 +1,16 @@
 /* Flip — the opening intro.
 
-   A small point of light appears in the middle of the window, falls to the
-   bottom middle, splits into two streams that run along the rounded window
-   edge up to the top middle, and meets itself there in one pulse. Later stages
-   open the app from that point in a soft expanding circle.
+   A small four-point star rests low in the middle of the window, breathing by a
+   couple of percent, inside a soft halo that carries four hues around it. It
+   sinks into the bottom edge, the edge blooms, two streams run up the sides, the
+   bottom edge gives a soft press, and the dashboard rises into place from the
+   bottom up.
 
-   Everything is one full-window WebGL quad. The light is a pure function of
-   the clock: a dot, a short tail, and two streams that are lit by their arc
-   position along the frame, so the glow follows the real window shape (corner
-   radius included) instead of being faked with boxes. No logos, no text.
-
-   The overlay's backdrop is its own near-black navy, whatever the app theme
-   is, so the light reads the same in light and dark. The real UI is never
-   screenshotted. When the run ends the canvas is removed, the temporary
-   classes are cleared, and the loop stops.
+   Everything is one full-window WebGL quad. Every value is a pure function of
+   one clock (milliseconds from the first frame), so the developer seek draws
+   exactly what a live run drew. The stage under the light is its own near-black
+   navy, whatever the app theme is; later in the run the cover fades away and the
+   real dashboard is uncovered behind the light, never a picture of it.
 
    FlipBoot.replay() runs it again and FlipBoot.seek(ms) freezes one moment for
    inspection; both exist only with the debug flag on (see DEV below). */
@@ -43,16 +40,18 @@
   if (quiet) doc.setAttribute("data-quiet-boot", "on");
   if (show) doc.classList.add("flip-booting");
 
-  /* One clock, in milliseconds from the first frame. Everything drawn is a pure
-     function of this and nothing else, so seeking to a moment draws exactly
-     what a live run showed at that moment. T0 (the landing) is 1100. */
+  /* One clock, in milliseconds from the first frame. Every value drawn is a pure
+     function of this and nothing else. T0 (the landing) is 1100. */
   var TIME = {
-    dot: 250,
-    dropStart: 250,
-    dropEnd: 800,
-    riseStart: 800,
-    riseEnd: 1750,
-    meet: 1780,
+    land: 1100,       // the star reaches the bottom edge, the bloom begins
+    landEnd: 1500,    // the star has gone
+    streamStart: 1100,
+    streamEnd: 2500,
+    pressStart: 1100,
+    pressEnd: 2000,
+    coverStart: 1150,
+    coverEnd: 2000,
+    waveStart: 1220,
     end: 2600
   };
 
@@ -67,17 +66,14 @@
     "uniform vec2 uRes;",
     "uniform float uPix;",      // one device pixel, half-height units
     "uniform float uCssPix;",   // one CSS pixel, half-height units
+    "uniform float uScale;",    // the 1280x720 design scale, clamped
     "uniform float uCorner;",   // window corner radius, half-height units
     "uniform float uInset;",    // the light runs just inside the window edge
-    "uniform float uTime;",     // seconds since the show began
-    "uniform float uDot;",      // the point in the middle
-    "uniform float uDropY;",    // 0 at the middle, 1 at the bottom edge
-    "uniform float uDropA;",    // the falling head
-    "uniform float uLand;",     // the bloom where it lands
-    "uniform float uHead;",     // each stream head, 0 bottom middle .. 1 top middle
-    "uniform float uStreamA;",
-    "uniform float uMeet;",
-    "uniform float uMeetR;",
+    "uniform float uTime;",     // seconds since the first frame
+    "uniform float uCover;",    // the black cover's opacity
+    "uniform float uStarP;",    // the star's presence
+    "uniform float uStarY;",    // its centre, half-height units
+    "uniform float uStarS;",    // its size multiplier",
     "",
     "const vec3 STAGE = vec3(0.043, 0.055, 0.086);", // #0B0E16, the intro's own night
     "",
@@ -100,7 +96,6 @@
     "  if (ay > sy && ax > sx) {",
     "    float dx = ax - sx;",
     "    float dy = ay - sy;",
-    "    /* The arc starts at the flat edge and ends on the straight side. */",
     "    float th = p.y > 0.0 ? atan(dy, dx) : atan(dx, dy);",
     "    float f = 1.0 - th / 1.5707963;",
     "    s = p.y > 0.0 ? sx + arc + 2.0 * sy + arc * f : sx + arc * f;",
@@ -114,6 +109,54 @@
     "  return clamp(s / L, 0.0, 1.0);",
     "}",
     "",
+    "/* OKLab, so four hues blend without passing through a muddy grey. */",
+    "vec3 oklabToLinear(vec3 c) {",
+    "  float l = c.x + 0.3963377774 * c.y + 0.2158037573 * c.z;",
+    "  float m = c.x - 0.1055613458 * c.y - 0.0638541728 * c.z;",
+    "  float s = c.x - 0.0894841775 * c.y - 1.2914855480 * c.z;",
+    "  l = l * l * l;",
+    "  m = m * m * m;",
+    "  s = s * s * s;",
+    "  return vec3(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,",
+    "             -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,",
+    "             -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);",
+    "}",
+    "",
+    "vec3 linearToSrgb(vec3 c) {",
+    "  c = clamp(c, 0.0, 1.0);",
+    "  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));",
+    "}",
+    "",
+    "/* Blue, violet, pink, peach; one step every quarter turn. The calm rules take",
+    "   20% of the saturation out, in OKLab, so nothing turns neon. */",
+    "vec3 palette(float t) {",
+    "  vec3 c0 = vec3(0.6570, -0.0263, -0.1805);",
+    "  vec3 c1 = vec3(0.6495,  0.0859, -0.1908);",
+    "  vec3 c2 = vec3(0.7184,  0.2091, -0.0393);",
+    "  vec3 c3 = vec3(0.8032,  0.0689,  0.1192);",
+    "  t = fract(t) * 4.0;",
+    "  float i = floor(t);",
+    "  float f = t - i;",
+    "  f = f * f * (3.0 - 2.0 * f);",
+    "  vec3 a = c0;",
+    "  vec3 b = c1;",
+    "  if (i > 0.5) { a = c1; b = c2; }",
+    "  if (i > 1.5) { a = c2; b = c3; }",
+    "  if (i > 2.5) { a = c3; b = c0; }",
+    "  vec3 lab = mix(a, b, f);",
+    "  lab.y *= 0.8;",
+    "  lab.z *= 0.8;",
+    "  return linearToSrgb(oklabToLinear(lab));",
+    "}",
+    "",
+    "/* Soft highlight compression: bright light keeps its hue instead of clipping",
+    "   to white. Only the star's core is allowed to reach the top. */",
+    "vec3 soft(vec3 c) {",
+    "  float m = max(max(c.r, c.g), c.b);",
+    "  if (m <= 1e-4) return c;",
+    "  return c * ((1.0 - exp(-m)) / m);",
+    "}",
+    "",
     "void main() {",
     "  vec2 p = vec2((gl_FragCoord.x - 0.5 * uRes.x) * uPix,",
     "                (gl_FragCoord.y - 0.5 * uRes.y) * uPix);",
@@ -123,80 +166,37 @@
     "  float dist = abs(sdRound(p, box, r));",
     "  float s = edgeS(p, box, r);",
     "",
-    "  vec3 tint = vec3(0.56, 0.70, 1.0);",
     "  vec3 emit = vec3(0.0);",
-    "  float hot = 0.0;",
+    "  float haloA = 0.0;",
     "",
-    "  /* the point in the middle */",
-    "  if (uDot > 0.001) {",
-    "    float dp = length(p);",
-    "    float core = exp(-pow(dp / (1.25 * uCssPix), 2.0));",
-    "    float near = exp(-pow(dp / (10.0 * uCssPix), 2.0));",
-    "    float haze = exp(-pow(dp / (44.0 * uCssPix), 2.0));",
-    "    emit += tint * uDot * (near * 0.75 + haze * 0.17);",
-    "    emit += vec3(1.0) * uDot * core * 0.95;",
-    "    hot = max(hot, uDot * (core + near * 0.5));",
+    "  /* the star: a symmetric four-point sparkle and its halo */",
+    "  if (uStarP > 0.001) {",
+    "    float R = max(21.0 * uScale * uCssPix * uStarS, 1e-5);",
+    "    vec2 q = p - vec2(0.0, uStarY);",
+    "    float rr = length(q);",
+    "    float ang = atan(q.y, q.x) / 6.2831853 + 0.5;",
+    "    vec3 hue = palette(ang + uTime / 8.0);",
+    "    float halo = (exp(-rr / (0.62 * R)) * 0.5 + exp(-rr / (1.7 * R)) * 0.15) * 0.6;",
+    "    emit += hue * halo * uStarP;",
+    "    haloA = halo * uStarP;",
+    "    vec2 a = abs(q) / R;",
+    "    float k = 0.55;",
+    "    float m = pow(a.x, k) + pow(a.y, k);",
+    "    float g = k * (pow(max(a.x, 1e-4), k - 1.0) + pow(max(a.y, 1e-4), k - 1.0));",
+    "    float sd = (m - 1.0) / max(g, 1e-3) * R;",
+    "    float fill = 1.0 - smoothstep(-0.7 * uPix, 0.7 * uPix, sd);",
+    "    emit += mix(hue, vec3(1.0), 0.72) * 0.82 * fill * uStarP;",
+    "    float core = exp(-pow(rr / (0.34 * R), 2.0));",
+    "    emit += vec3(1.0, 0.995, 0.99) * core * 0.55 * uStarP;",
     "  }",
     "",
-    "  /* the fall: a small head with a short soft tail, never a beam */",
-    "  if (uDropA > 0.001) {",
-    "    vec2 head = vec2(0.0, -uDropY);",
-    "    float above = p.y - head.y;",
-    "    float tail = above > 0.0 ? exp(-above / 0.075) : 0.0;",
-    "    float w = mix(1.1, 3.2, clamp(tail, 0.0, 1.0)) * uCssPix;",
-    "    float lat = exp(-pow(p.x / w, 2.0));",
-    "    float dh = length(p - head);",
-    "    float core = exp(-pow(dh / (1.35 * uCssPix), 2.0));",
-    "    float near = exp(-pow(dh / (11.0 * uCssPix), 2.0));",
-    "    float haze = exp(-pow(dh / (40.0 * uCssPix), 2.0));",
-    "    emit += tint * uDropA * (tail * lat * 0.55 + near * 0.85 + haze * 0.18);",
-    "    emit += vec3(1.0) * uDropA * core * 0.95;",
-    "    hot = max(hot, uDropA * (core + near * 0.55 + tail * lat * 0.25));",
-    "  }",
-    "",
-    "  /* the bloom where the light lands and splits */",
-    "  if (uLand > 0.001) {",
-    "    float dl = length(p - vec2(0.0, -0.96));",
-    "    float near = exp(-pow(dl / (13.0 * uCssPix), 2.0));",
-    "    float haze = exp(-pow(dl / (46.0 * uCssPix), 2.0));",
-    "    emit += tint * uLand * (near * 0.9 + haze * 0.26);",
-    "    hot = max(hot, uLand * near * 0.6);",
-    "  }",
-    "",
-    "  /* the two streams: near-white core, saturated inner glow, wide bloom; a",
-    "     tail behind the head that fades out smoothly, and almost nothing ahead */",
-    "  if (uStreamA > 0.001) {",
-    "    float rel = uHead - s;",
-    "    float behind = rel > 0.0 ? exp(-rel / 0.13) : 0.0;",
-    "    float ahead = rel <= 0.0 ? exp(rel / 0.014) * 0.12 : 0.0;",
-    "    float lit = clamp(behind + ahead, 0.0, 1.0) * uStreamA;",
-    "    float headGlow = exp(-pow(rel / 0.022, 2.0)) * uStreamA;",
-    "    float breathe = 1.0 + 0.15 * sin(s * 52.0 + uTime * 7.2);",
-    "    float shimmer = 0.92 + 0.08 * sin(s * 74.0 - uTime * 4.6);",
-    "    float core = exp(-pow(dist / (1.0 * uCssPix * breathe), 2.0));",
-    "    float near = exp(-pow(dist / (4.6 * uCssPix * breathe), 2.0));",
-    "    float haze = exp(-pow(dist / (20.0 * uCssPix * breathe), 2.0));",
-    "    emit += tint * lit * shimmer * (near * 1.15 + haze * 0.42);",
-    "    emit += tint * headGlow * (near * 1.1 + haze * 0.5);",
-    "    emit += vec3(1.0) * lit * core * 0.95;",
-    "    emit += vec3(1.0) * headGlow * core * 0.8;",
-    "    hot = max(hot, lit * (core + near * 0.45));",
-    "  }",
-    "",
-    "  /* the meet: one pulse at the top middle, with a ring that spreads from it */",
-    "  if (uMeet > 0.001) {",
-    "    float dm = length(p - vec2(0.0, box.y));",
-    "    float core = exp(-pow(dm / (1.6 * uCssPix), 2.0));",
-    "    float near = exp(-pow(dm / (14.0 * uCssPix), 2.0));",
-    "    float haze = exp(-pow(dm / (52.0 * uCssPix), 2.0));",
-    "    float ring = exp(-pow((dm - uMeetR) / (2.4 * uCssPix), 2.0)) * 0.5;",
-    "    emit += tint * uMeet * (near * 0.85 + haze * 0.2 + ring);",
-    "    emit += vec3(1.0) * uMeet * core;",
-    "    hot = max(hot, uMeet * (core + near * 0.4 + ring * 0.4));",
-    "  }",
-    "",
-    "  emit *= 1.0;",
-    "  gl_FragColor = vec4(STAGE + emit, 1.0);",
+    "  /* the calm rules: 70% of a normal glow, soft roll-off, a hair of dither */",
+    "  emit = soft(emit * 0.7);",
+    "  float lum = dot(emit, vec3(0.3333));",
+    "  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);",
+    "  emit += (n - 0.5) / 255.0 * smoothstep(0.0, 0.02, lum);",
+    "  float alpha = max(uCover, haloA * 0.25);",
+    "  gl_FragColor = vec4(STAGE * uCover + emit, alpha);",
     "}"
   ].join("\n");
 
@@ -239,17 +239,17 @@
     return v * v * (3 - 2 * v);
   }
 
+  function easeOut(v) {
+    v = clamp01(v);
+    return 1 - Math.pow(1 - v, 3);
+  }
+
   function easeInOut(v) {
     v = clamp01(v);
     return v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
   }
 
-  function cubicIn(v) {
-    v = clamp01(v);
-    return v * v * v;
-  }
-
-  /* A smooth bump centred at `at`, zero outside ±width. */
+  /* A smooth bump centred at `at`, zero outside ±width (milliseconds). */
   function bell(t, at, width) {
     var d = (t - at) / width;
     if (d <= -1 || d >= 1) return 0;
@@ -267,28 +267,17 @@
   }
 
   function frameUniforms(t) {
-    var dotOn = smooth(t / TIME.dot) * (1 - smooth((t - TIME.dot) / 100));
-
-    var landP = clamp01((t - TIME.dropStart) / (TIME.dropEnd - TIME.dropStart));
-    var dropY = 0.965 * cubicIn(t < TIME.dropEnd ? landP : 1);
-    var dropA = smooth((t - TIME.dropStart) / 120) * (1 - smooth((t - TIME.dropEnd) / 220));
-    var land = bell(t, TIME.dropEnd, 200);
-
-    var riseP = smooth((t - TIME.riseStart) / (TIME.riseEnd - TIME.riseStart));
-    var head = easeInOut(riseP);
-    var streamA = smooth((t - TIME.riseStart) / 160) * (1 - smooth((t - TIME.meet) / 280));
-    var meet = bell(t, TIME.meet, 240);
-    var meetR = 0.55 * smooth((t - TIME.meet + 60) / 360);
+    /* the star fades in, holds with a ±2% breath at half a hertz, and leaves
+       the moment it lands (the glide arrives with the landing step) */
+    var starP = easeOut(t / 320) * (1 - smooth((t - TIME.land) / 200));
+    var starS = 1 + 0.02 * Math.sin((t / 1000) * Math.PI * 2 * 0.5);
+    var starY = -0.91; /* 95.5% down the window */
 
     gl.uniform1f(uni.uTime, t / 1000);
-    gl.uniform1f(uni.uDot, dotOn);
-    gl.uniform1f(uni.uDropY, dropY);
-    gl.uniform1f(uni.uDropA, dropA);
-    gl.uniform1f(uni.uLand, land);
-    gl.uniform1f(uni.uHead, head);
-    gl.uniform1f(uni.uStreamA, streamA);
-    gl.uniform1f(uni.uMeet, meet);
-    gl.uniform1f(uni.uMeetR, meetR);
+    gl.uniform1f(uni.uCover, 1);
+    gl.uniform1f(uni.uStarP, starP);
+    gl.uniform1f(uni.uStarY, starY);
+    gl.uniform1f(uni.uStarS, starS);
   }
 
   function loop(now) {
@@ -359,8 +348,8 @@
     gl.enableVertexAttribArray(attrs.aPos);
     gl.vertexAttribPointer(attrs.aPos, 2, gl.FLOAT, false, 0, 0);
 
-    var names = ["uRes", "uPix", "uCssPix", "uCorner", "uInset", "uTime", "uDot", "uDropY",
-      "uDropA", "uLand", "uHead", "uStreamA", "uMeet", "uMeetR"];
+    var names = ["uRes", "uPix", "uCssPix", "uScale", "uCorner", "uInset", "uTime",
+      "uCover", "uStarP", "uStarY", "uStarS"];
     for (var i = 0; i < names.length; i++) uni[names[i]] = gl.getUniformLocation(prog, names[i]);
 
     gl.disable(gl.DEPTH_TEST);
@@ -394,6 +383,8 @@
     gl.uniform2f(uni.uRes, w, h);
     gl.uniform1f(uni.uPix, 2 / h);
     gl.uniform1f(uni.uCssPix, 2 / Math.max(1, window.innerHeight));
+    /* Sizes are drawn for a 1280x720 window and scale with it, within limits. */
+    gl.uniform1f(uni.uScale, Math.min(1.6, Math.max(0.75, window.innerWidth / 1280)));
     /* The OS rounds the window by about 8 CSS px; the streams follow it. */
     gl.uniform1f(uni.uCorner, 10 / Math.max(1, window.innerHeight));
     /* The bloom needs room to breathe: the path sits a few pixels inside the
