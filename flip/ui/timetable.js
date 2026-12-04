@@ -18,6 +18,11 @@
   var locked = false;
   var lastView = null;
   var nowTimer = 0;
+  /* A render is owed when the board moved while the timetable was hidden;
+     showing the tab catches up instead of rebuilding the grid on every
+     board change that never showed. */
+  var dirty = true;
+  var section = null;
 
   /* What a click on an empty cell should do right now: paint, or paste a copy. */
   var brushSubject = null;
@@ -60,6 +65,7 @@
     undoButton = document.getElementById("tt-undo");
     redoButton = document.getElementById("tt-redo");
     lockButton = document.getElementById("tt-lock");
+    section = document.getElementById("timetable");
     if (lockButton) {
       lockButton.addEventListener("click", function () {
         setLocked(!locked);
@@ -131,7 +137,25 @@
     }, 30000);
 
     Board.initScroll();
-    Board.on(render);
+    Board.on(function (view) {
+      if (!view) return;
+      if (section.hidden) {
+        dirty = true;
+        return;
+      }
+      dirty = false;
+      render(view);
+    });
+
+    /* Coming back to the tab: catch up on whatever changed while away. */
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        if (!section.hidden && dirty && Board.view()) {
+          dirty = false;
+          render(Board.view());
+        }
+      }).observe(section, { attributes: true, attributeFilter: ["hidden"] });
+    }
   }
 
   /* ------------------------------------------------------------- undo / redo */
