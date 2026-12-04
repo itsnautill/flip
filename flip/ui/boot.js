@@ -90,10 +90,16 @@
     -183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,
     -183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47
   ];
+  /* Brightness. The last stretch is the one place this is not the recording:
+     there the star simply clips out at the bottom edge, which read as a blink.
+     Here it fades across the bottom strip it arrives in - 1 at 1100 ms, then
+     down to nothing by 1220, while it is still on screen, so the light goes out
+     instead of being cut off. */
   var ALPHA = [
     0,0,0,0.27,0.34,0.42,0.49,0.57,0.64,0.7,0.76,0.81,0.87,0.92,0.95,0.97,1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1,0.95,0.84,0.66,0.4,0.15,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
   ];
   var REV_A = [
     0,0,0,0,0,0,0,0,0,0,0,0,
@@ -178,8 +184,16 @@
     "    float g = K * (pow(max(a.x, 1e-4), K - 1.0) + pow(max(a.y, 1e-4), K - 1.0));",
     "    float sd = (m - 1.0) / max(g, 1e-3) * R;",
     "    float fill = 1.0 - smoothstep(-0.8 * uPix, 0.8 * uPix, sd);",
-    "    emit = vec3(1.0) * fill * uStarP;",
-    "    starA = fill * uStarP;",
+    "    /* A little bloom around it, so it reads as light rather than a white",
+    "       sticker on black: a soft round falloff, roughly a fifth of white at",
+    "       the tips, a few percent a couple of arm lengths out. Round because a",
+    "       shape-shaped one needs a true distance field, and this shape's runs",
+    "       along the arm axes and would draw four long spikes. */",
+    "    float rr = length(q) / R;",
+    "    float halo = 0.30 / (1.0 + 0.9 * rr * rr);",
+    "    float shape = max(fill, halo);",
+    "    emit = vec3(1.0) * shape * uStarP;",
+    "    starA = shape * uStarP;",
     "  }",
     "",
     "  /* a hair of dither, so the black and the fade cannot band */",
