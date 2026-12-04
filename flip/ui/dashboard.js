@@ -20,6 +20,9 @@
   var ticker = 0;
   var dragId = null;
   var signature = "";
+  /* A render is owed whenever state moved while the dashboard was hidden, so
+     show() can skip the rebuild when nothing changed since the last one. */
+  var dirty = true;
 
   var DEFAULT_ORDER = ["next", "today", "due", "tasks", "focus", "stats"];
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July",
@@ -781,7 +784,15 @@
 
     Board.on(function (view) {
       boardView = view;
-      render();
+      /* The board can move while the dashboard is hidden (tasks edited on the
+         board, a session logged, sync): note it instead of rebuilding an
+         invisible grid, and show() will pick it up. */
+      if (visible) {
+        dirty = false;
+        render();
+      } else {
+        dirty = true;
+      }
     });
 
     if (window.ResizeObserver) {
@@ -821,13 +832,22 @@
     var stamp = stampOf(next);
     var changed = stamp !== signature;
     signature = stamp;
-    if (visible && changed) render();
+    if (!changed) return;
+    if (visible) {
+      dirty = false;
+      render();
+    } else {
+      dirty = true;
+    }
   }
 
   function show() {
     visible = true;
-    render();
     clearInterval(ticker);
+    if (dirty) {
+      dirty = false;
+      render();
+    }
     ticker = setInterval(render, 30000);
   }
 
@@ -841,6 +861,9 @@
     init: init,
     show: show,
     hide: hide,
-    refresh: render,
+    refresh: function () {
+      dirty = false;
+      render();
+    },
   };
 })();
