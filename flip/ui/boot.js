@@ -1,8 +1,15 @@
 /* Flip — the opening intro.
 
    A small white four-point star fades in at the centre of a black window, holds
-   for a breath, then falls under its own weight into the bottom edge and is
-   gone. The dashboard then comes up from black, all at once, and settles.
+   for a breath, then falls under its own weight into the bottom edge, turning
+   as it goes, and is gone. The dashboard then comes up from black in place.
+
+   The motion is not a curve tuned to look like the reference recording: it is
+   the recording, measured frame by frame and sampled every 20ms into the four
+   tables below (centre, rotation, brightness, cover). Whatever the video does -
+   the slow lift while the star appears, the gravity of the drop, the spin that
+   speeds up as it falls, the shape of the lift - this replays it, and a seek to
+   any millisecond draws the frame the video has at that millisecond.
 
    No colour, no trails, no movement of the UI: the app itself never moves, it
    only gets lighter. Everything is drawn in one full-window WebGL quad as a
@@ -11,7 +18,8 @@
 
    The black stage is painted on the overlay itself and the cover is opaque from
    the first frame, so the window never flashes the theme background. At the end
-   the canvas is removed, the temporary class is cleared and the loop stops.
+   the overlay is taken out of the paint tree in one step - a fading canvas over
+   a freshly lit dashboard is what used to flash - and the loop stops.
 
    FlipBoot.replay() runs it again and FlipBoot.seek(ms) freezes one moment for
    inspection; both exist only with the debug flag on (see DEV below). */
@@ -41,15 +49,50 @@
   if (show) doc.classList.add("flip-booting");
 
   /* One clock, in milliseconds from the first frame. */
-  var TIME = {
-    in: 300,        // the star fades in at the centre
-    fall: 600,      // it lets go and starts to drop
-    land: 1150,     // it reaches the bottom edge
-    gone: 1200,     // and is gone
-    cover: 1320,    // the black cover starts lifting
-    shown: 1680,    // the dashboard is fully lit
-    end: 1800
-  };
+  var STEP = 20;      // one table sample
+  var END = 1800;     // the last frame of the recording
+
+  /* The recording, sampled every STEP ms. Y is the star's centre as a fraction
+     of the window height, ROT its rotation in degrees, ALPHA its brightness,
+     COVER the black over the dashboard. The star keeps one size as it falls:
+     measured frame to frame, its area does not change on the way down. */
+  var Y = [
+    0.4801,0.4801,0.4801,0.4826,0.4818,0.4774,0.4734,0.4695,0.466,0.4625,0.4594,0.4566,
+    0.4542,0.4519,0.45,0.4484,0.4471,0.4462,0.4456,0.4453,0.4455,0.446,0.447,0.4485,
+    0.4503,0.4526,0.4553,0.4587,0.4624,0.4667,0.4716,0.4772,0.4833,0.49,0.4974,0.5056,
+    0.5143,0.5239,0.5342,0.5455,0.5575,0.5705,0.5842,0.5992,0.615,0.6318,0.6499,0.6693,
+    0.6896,0.7112,0.7342,0.7574,0.7826,0.8099,0.8385,0.8687,0.9001,0.9336,0.9677,0.9878,
+    1.0269,1.0569,1.0869,1.1169,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,
+    1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12
+  ];
+  var ROT = [
+    89.45,89.45,89.45,89.45,89.45,89.92,89.77,89.545,89.415,89.23,88.905,88.555,88.38,
+    87.995,87.5,86.97,86.32,85.655,85.04,84.155,83.295,82.36,81.31,79.94,78.595,77.2,
+    75.61,74.175,72.21,70.425,68.05,66.06,63.875,61.175,58.21,55.305,52.36,49.07,45.565,
+    42.02,38.31,34.465,29.82,25.685,20.85,15.885,10.905,5.115,-0.705,-6.75,-12.825,-19.73,
+    -26.215,-32.715,-39.355,-46.56,-53.715,-61.44,-69.57,-74.86,-55.75,-55.75,-55.75,
+    -55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,
+    -55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,
+    -55.75,-55.75,-55.75,-55.75
+  ];
+  var ALPHA = [
+    0,0,0,0.27,0.34,0.42,0.49,0.57,0.64,0.7,0.76,0.81,0.87,0.92,0.95,0.97,1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  ];
+  var COVER = [
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0.995,0.993,0.99,0.986,0.982,0.978,0.974,0.968,
+    0.96,0.952,0.949,0.921,0.866,0.785,0.658,0.525,0.398,0.284,0.193,0.127,0.083,0.051,
+    0.03,0.017,0.009,0.004,0.003,0.003,0.003,0.003
+  ];
+
+  function at(table, t) {
+    var x = t / STEP;
+    var i = x < 0 ? 0 : x | 0;
+    if (i >= table.length - 1) return table[table.length - 1];
+    return table[i] + (table[i + 1] - table[i]) * (x - i);
+  }
 
   var VERT = [
     "attribute vec2 aPos;",
@@ -66,7 +109,10 @@
     "uniform float uCover;",    // the black cover's opacity
     "uniform float uStarP;",    // the star's brightness
     "uniform float uStarY;",    // its centre, half-height units (0 = middle)
-    "uniform float uStarS;",    // its size multiplier",
+    "uniform float uStarRot;",  // its rotation, radians",
+    "",
+    "const float K = 0.66;",    // how fat the four arms are (1 = a plain diamond)
+    "const float ARM = 21.0;",  // arm length at the 1280x720 design size
     "",
     "void main() {",
     "  vec2 p = vec2((gl_FragCoord.x - 0.5 * uRes.x) * uPix,",
@@ -79,12 +125,13 @@
     "       curve in and the four tips stay sharp. Distances are turned into a",
     "       signed distance with the gradient, which keeps the edge clean at any",
     "       scale instead of stair-stepping. */",
-    "    float R = max(21.0 * uScale * uCssPix * uStarS, 1e-6);",
+    "    float R = max(ARM * uScale * uCssPix, 1e-6);",
     "    vec2 q = p - vec2(0.0, uStarY);",
+    "    float c = cos(uStarRot), s = sin(uStarRot);",
+    "    q = mat2(c, -s, s, c) * q;",
     "    vec2 a = abs(q) / R;",
-    "    float k = 0.62;",
-    "    float m = pow(a.x, k) + pow(a.y, k);",
-    "    float g = k * (pow(max(a.x, 1e-4), k - 1.0) + pow(max(a.y, 1e-4), k - 1.0));",
+    "    float m = pow(a.x, K) + pow(a.y, K);",
+    "    float g = K * (pow(max(a.x, 1e-4), K - 1.0) + pow(max(a.y, 1e-4), K - 1.0));",
     "    float sd = (m - 1.0) / max(g, 1e-3) * R;",
     "    float fill = 1.0 - smoothstep(-0.8 * uPix, 0.8 * uPix, sd);",
     "    emit = vec3(1.0) * fill * uStarP;",
@@ -130,34 +177,11 @@
 
   /* ------------------------------------------------------------ the clock */
 
-  function clamp01(v) {
-    return v < 0 ? 0 : v > 1 ? 1 : v;
-  }
-
-  function smooth(v) {
-    v = clamp01(v);
-    return v * v * (3 - 2 * v);
-  }
-
-  function easeOut(v) {
-    v = clamp01(v);
-    return 1 - Math.pow(1 - v, 3);
-  }
-
-  function easeInOut(v) {
-    v = clamp01(v);
-    return v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
-  }
-
-  function easeIn(v) {
-    v = clamp01(v);
-    return v * v * v;
-  }
-
   function paint(now) {
     if (!gl) return;
-    /* While the app is still getting ready the stage holds the star at rest. */
-    var t = state === "run" ? now - t0 : state === "seek" ? frozen : 300;
+    /* Until the app is ready the stage is just black, which is the first frame
+       of the recording too, so the show can begin from zero. */
+    var t = state === "run" ? now - t0 : state === "seek" ? frozen : 0;
     try {
       frameUniforms(t);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -167,26 +191,14 @@
       return finish();
     }
     if (splash && !splash.classList.contains("is-live")) splash.classList.add("is-live");
-    if (state === "run" && t >= TIME.end) finish();
+    if (state === "run" && t >= END) finish();
   }
 
   function frameUniforms(t) {
-    /* the star: in over 300ms, then it falls from the middle into the bottom
-       edge on a gravity curve, and is gone as it gets there */
-    var starP = easeOut(t / TIME.in);
-    if (t > TIME.gone - 90) starP *= 1 - smooth((t - (TIME.gone - 90)) / 90);
-
-    var fall = easeIn((t - TIME.fall) / (TIME.land - TIME.fall));
-    var starY = -fall;                        /* 0 = middle, -1 = bottom edge */
-    var starS = 1 - 0.12 * fall;
-
-    /* the cover lifts from the same moment the star arrives */
-    var cover = 1 - easeInOut((t - TIME.cover) / (TIME.shown - TIME.cover));
-
-    gl.uniform1f(uni.uCover, cover);
-    gl.uniform1f(uni.uStarP, starP);
-    gl.uniform1f(uni.uStarY, starY);
-    gl.uniform1f(uni.uStarS, starS);
+    gl.uniform1f(uni.uCover, at(COVER, t));
+    gl.uniform1f(uni.uStarP, at(ALPHA, t));
+    gl.uniform1f(uni.uStarY, 1 - 2 * at(Y, t));   /* 0 = middle, -1 = bottom edge */
+    gl.uniform1f(uni.uStarRot, at(ROT, t) * Math.PI / 180);
   }
 
   function loop(now) {
@@ -257,7 +269,7 @@
     gl.enableVertexAttribArray(attrs.aPos);
     gl.vertexAttribPointer(attrs.aPos, 2, gl.FLOAT, false, 0, 0);
 
-    var names = ["uRes", "uPix", "uCssPix", "uScale", "uCover", "uStarP", "uStarY", "uStarS"];
+    var names = ["uRes", "uPix", "uCssPix", "uScale", "uCover", "uStarP", "uStarY", "uStarRot"];
     for (var i = 0; i < names.length; i++) uni[names[i]] = gl.getUniformLocation(prog, names[i]);
 
     gl.disable(gl.DEPTH_TEST);
@@ -380,17 +392,20 @@
     raf = 0;
     window.removeEventListener("resize", resize);
     listen(false);
-    doc.classList.remove("flip-booting");
 
+    /* The cover is already transparent by the last frame, so the overlay goes
+       in one step rather than fading: a half-faded canvas over the lit
+       dashboard is what flashed white. Out of the paint tree first, then the
+       context goes, so nothing of it can be drawn again. */
     var node = splash;
     splash = null;
     canvas = null;
-    if (node && node.parentNode) {
-      node.classList.add("is-out");
-      setTimeout(function () {
-        if (node.parentNode) node.parentNode.removeChild(node);
-      }, 300);
+    if (node) {
+      node.style.pointerEvents = "none";
+      node.style.display = "none";
+      if (node.parentNode) node.parentNode.removeChild(node);
     }
+    doc.classList.remove("flip-booting");
     if (gl) {
       var lose = gl.getExtension("WEBGL_lose_context");
       if (lose) lose.loseContext();
