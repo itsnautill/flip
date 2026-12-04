@@ -20,6 +20,10 @@
   var filterSubject = "";
   var hideDone = false;
   var dragId = null;
+  /* A render is owed when the board moved while Tasks was hidden; show()
+     catches up instead of rebuilding an invisible board on every change. */
+  var dirty = true;
+  var section = null;
 
   function init() {
     boardEl = document.getElementById("task-board");
@@ -30,6 +34,7 @@
     fillEl = document.getElementById("week-bar-fill");
     filterEl = document.getElementById("filter-subject");
     hideDoneEl = document.getElementById("hide-done");
+    section = document.getElementById("tasks");
 
     emptyEl = document.createElement("p");
     emptyEl.className = "empty";
@@ -74,7 +79,26 @@
       Board.action({ kind: "setWeekStart", start: start });
     });
 
-    Board.on(render);
+    /* The board can change while Tasks is hidden (dashboard quick add, a
+       session logged, sync): note it and redraw when the view returns. */
+    Board.on(function (view) {
+      if (!view) return;
+      if (section.hidden) {
+        dirty = true;
+        return;
+      }
+      dirty = false;
+      render(view);
+    });
+
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        if (!section.hidden && dirty && Board.view()) {
+          dirty = false;
+          render(Board.view());
+        }
+      }).observe(section, { attributes: true, attributeFilter: ["hidden"] });
+    }
   }
 
   function currentStart() {
