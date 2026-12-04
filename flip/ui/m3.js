@@ -183,6 +183,10 @@
     this.host.style.setProperty("--wave-dot-x", fill + "px");
     this.host.classList.toggle("is-complete", complete);
     this.clip.style.visibility = shown <= 0 ? "hidden" : "";
+    /* Nothing is drawn at zero, so the flowing path underneath is stopped
+       rather than invalidating layout every frame until the first bit of
+       progress arrives. */
+    this.host.classList.toggle("wave-idle", shown <= 0);
     this.dot.style.opacity = shown > 0.01 && !complete ? "1" : "0";
 
     /* Rebuild the path only when its shape actually changed; the CSS transform

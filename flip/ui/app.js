@@ -1824,6 +1824,27 @@
   /* Flipped once after the first painted snapshot; the splash listens for it. */
   var announcedReady = false;
 
+  /* What the boot script will read next launch. Read back once, then only
+     written when the user actually changes the choice. */
+  var startupAnimStored;
+
+  function rememberStartupAnim(want) {
+    if (startupAnimStored === undefined) {
+      try {
+        startupAnimStored = window.localStorage.getItem("flip.startupAnim");
+      } catch (_) {
+        startupAnimStored = want;
+      }
+    }
+    if (startupAnimStored === want) return;
+    startupAnimStored = want;
+    try {
+      window.localStorage.setItem("flip.startupAnim", want);
+    } catch (_) {
+      /* a refused store only means the next launch keeps the default */
+    }
+  }
+
   function render(snap) {
     if (!snap) return;
     var wasTimer = lastSnapshot && lastSnapshot.timer ? lastSnapshot.timer.state : null;
@@ -1836,14 +1857,16 @@
     applyVolume();
     streakMode = String(snap.streakEffects || "full");
     applyMotion(snap.motion);
-    document.documentElement.setAttribute("data-wash", snap.wash === true ? "on" : "off");
+    /* The snapshot arrives every second, but these two only matter when they
+       change: writing the same attribute forces a style pass, and writing the
+       same localStorage entry reaches the disk. */
+    var wash = snap.wash === true ? "on" : "off";
+    if (document.documentElement.getAttribute("data-wash") !== wash) {
+      document.documentElement.setAttribute("data-wash", wash);
+    }
     /* The opening animation starts before any snapshot arrives, so the choice
        is mirrored where the boot script can read it synchronously. */
-    try {
-      window.localStorage.setItem("flip.startupAnim", snap.startupAnim === false ? "off" : "on");
-    } catch (_) {
-      /* a refused store only means the next launch keeps the default */
-    }
+    rememberStartupAnim(snap.startupAnim === false ? "off" : "on");
 
     if (window.FlipTelemetry) window.FlipTelemetry.send(snap);
     lastSnapshot = snap;
@@ -2109,8 +2132,14 @@
     return (value / 100) * 0.9;
   }
 
+  var appliedVolume = -1;
+
   function applyVolume() {
     if (!ctx || !master) return;
+    /* A snapshot carries the volume every second; only a real change needs a
+       new ramp. */
+    if (appliedVolume === soundVolume) return;
+    appliedVolume = soundVolume;
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setTargetAtTime(volumeLevel(), ctx.currentTime, 0.02);
   }

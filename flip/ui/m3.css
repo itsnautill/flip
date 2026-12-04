@@ -2152,11 +2152,17 @@ html[data-m3="on"] #timer-ring .ring-flow {
 }
 
 html[data-m3="on"] .wave-paused .wave-flow,
+html[data-m3="on"] .wave-idle .wave-flow,
 html[data-m3="on"] .waves-hidden .wave-flow,
 html[data-m3="on"] .wave-paused .ring-flow,
 html[data-m3="on"] .waves-hidden .ring-flow {
   animation-play-state: paused;
 }
+
+/* A bar at zero draws nothing (its clip is hidden), so the flow would be
+   relaid out sixty times a second for pixels nobody can see. The class comes
+   and goes with the value, and the animation carries on from where it was the
+   moment there is something to show. */
 
 @media (prefers-reduced-motion: reduce) {
   html[data-m3="on"] .wave-flow,

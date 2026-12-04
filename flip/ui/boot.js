@@ -205,7 +205,10 @@
     raf = 0;
     if (!running) return;
     paint(now);
-    if (running) raf = requestAnimationFrame(loop);
+    /* Only a live run needs another frame. The hold before the app is ready and
+       a frozen seek are still pictures, so they must not keep the compositor
+       busy drawing the same quad sixty times a second. */
+    if (running && state === "run") raf = requestAnimationFrame(loop);
   }
 
   function kick() {
@@ -304,6 +307,9 @@
     gl.uniform1f(uni.uPix, 2 / h);
     gl.uniform1f(uni.uCssPix, metrics.cssPix);
     gl.uniform1f(uni.uScale, metrics.scale);
+    /* A hold or a seek has no loop to pick the new size up, so it is redrawn
+       once here. */
+    if (running && state !== "run") kick();
   }
 
   /* ------------------------------------------------------------------ life */
