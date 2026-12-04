@@ -5108,10 +5108,9 @@ html.flip-booting body {
   background-color: #000;
 }
 
-html.flip-booting body::before {
-  opacity: 0;
-}
-
+/* The wash is not hidden during boot: the intro's cover is opaque until the
+   reveal begins, and then the black lifts off it from the bottom edge up, so
+   the dashboard's own backdrop is what comes through - exactly as recorded. */
 body::before {
   transition: opacity .7s cubic-bezier(.4, 0, .2, 1);
 }

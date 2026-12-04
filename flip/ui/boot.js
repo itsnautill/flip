@@ -49,13 +49,21 @@
   if (show) doc.classList.add("flip-booting");
 
   /* One clock, in milliseconds from the first frame. */
-  var STEP = 20;      // one table sample
-  var END = 1800;     // the last frame of the recording
+  var STEP = 20;      // one sample of the star tables
+  var FINE = 10;      // the recording runs at 100 fps: rotation and reveal
+  var END = 1750;     // the last frame of the recording
 
   /* The recording, sampled every STEP ms. Y is the star's centre as a fraction
-     of the window height, ROT its rotation in degrees, ALPHA its brightness,
-     COVER the black over the dashboard. The star keeps one size as it falls:
-     measured frame to frame, its area does not change on the way down. */
+     of the window height, ALPHA its brightness, and ROT10 its rotation in
+     degrees, sampled every FINE ms because it turns fastest at the end. The
+     star keeps one size as it falls: measured frame to frame, its area does
+     not change on the way down.
+
+     The reveal is not a uniform fade. Measured from the same frames, the black
+     lifts off the dashboard from the bottom edge up: at any moment what is left
+     of it is a gradient, still black at the top and thinning towards the
+     bottom. REV_A is how far the app is already up at the top edge and REV_B
+     how much further it is up at the bottom, both every FINE ms. */
   var Y = [
     0.4801,0.4801,0.4801,0.4826,0.4818,0.4774,0.4734,0.4695,0.466,0.4625,0.4594,0.4566,
     0.4542,0.4519,0.45,0.4484,0.4471,0.4462,0.4456,0.4453,0.4455,0.446,0.447,0.4485,
@@ -65,30 +73,65 @@
     1.0269,1.0569,1.0869,1.1169,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,
     1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12,1.12
   ];
-  var ROT = [
-    89.45,89.45,89.45,89.45,89.45,89.92,89.77,89.545,89.415,89.23,88.905,88.555,88.38,
-    87.995,87.5,86.97,86.32,85.655,85.04,84.155,83.295,82.36,81.31,79.94,78.595,77.2,
-    75.61,74.175,72.21,70.425,68.05,66.06,63.875,61.175,58.21,55.305,52.36,49.07,45.565,
-    42.02,38.31,34.465,29.82,25.685,20.85,15.885,10.905,5.115,-0.705,-6.75,-12.825,-19.73,
-    -26.215,-32.715,-39.355,-46.56,-53.715,-61.44,-69.57,-74.86,-55.75,-55.75,-55.75,
-    -55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,
-    -55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,-55.75,
-    -55.75,-55.75,-55.75,-55.75
+  var ROT10 = [
+    -0.51,-0.51,-0.51,-0.51,-0.51,-0.51,-0.51,-0.51,-0.51,-0.51,-0.51,-0.51,
+    -0.51,-0.51,-0.51,-0.54,-0.64,-0.78,-0.9,-1.01,-1.15,-1.31,-1.43,-1.59,
+    -1.78,-1.98,-2.2,-2.42,-2.66,-2.91,-3.19,-3.48,-3.75,-4.11,-4.48,-4.8,
+    -5.18,-5.58,-6.02,-6.48,-6.92,-7.39,-7.87,-8.42,-9.02,-9.61,-10.23,-10.92,
+    -11.64,-12.36,-13.14,-13.91,-14.67,-15.49,-16.31,-17.24,-18.17,-19.09,-20.15,-21.17,
+    -22.17,-23.31,-24.5,-25.68,-26.87,-28.14,-29.51,-30.9,-32.29,-33.72,-35.23,-36.79,
+    -38.36,-40.03,-41.76,-43.5,-45.28,-47.09,-48.97,-50.89,-52.8,-54.83,-57.06,-59.2,
+    -61.31,-63.59,-65.82,-68.13,-70.56,-73.05,-75.57,-78.13,-80.83,-83.61,-86.35,-89.19,
+    -92.1,-94.95,-97.88,-100.97,-104.33,-107.61,-110.77,-114.08,-117.46,-120.72,-123.88,-127.5,
+    -131.21,-134.88,-138.62,-142.41,-146.61,-150.32,-154.43,-160.31,-163.61,-167.58,-171.55,-175.52,
+    -179.5,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,
+    -183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,
+    -183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,
+    -183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47,
+    -183.47,-183.47,-183.47,-183.47,-183.47,-183.47,-183.47
   ];
   var ALPHA = [
     0,0,0,0.27,0.34,0.42,0.49,0.57,0.64,0.7,0.76,0.81,0.87,0.92,0.95,0.97,1,1,1,1,1,1,1,1,
     1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
   ];
-  var COVER = [
-    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0.995,0.993,0.99,0.986,0.982,0.978,0.974,0.968,
-    0.96,0.952,0.949,0.921,0.866,0.785,0.658,0.525,0.398,0.284,0.193,0.127,0.083,0.051,
-    0.03,0.017,0.009,0.004,0.003,0.003,0.003,0.003
+  var REV_A = [
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0.012,0.05,0.126,0.232,0.344,
+    0.448,0.535,0.611,0.677,0.738,0.791,0.834,0.869,0.896,0.92,0.941,0.963,
+    0.977,0.985,0.987,0.99,1,1,1
+  ];
+  var REV_B = [
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0.004,0.012,0.023,0.029,0.027,0.018,0.01,
+    0.008,0.016,0.03,0.045,0.06,0.073,0.085,0.097,0.109,0.122,0.135,0.148,
+    0.162,0.174,0.187,0.202,0.219,0.24,0.264,0.29,0.32,0.356,0.4,0.452,
+    0.51,0.572,0.638,0.705,0.774,0.832,0.876,0.89,0.877,0.825,0.743,0.647,
+    0.551,0.467,0.392,0.326,0.266,0.215,0.172,0.137,0.11,0.085,0.063,0.04,
+    0.025,0.016,0.014,0.011,0,0,0
   ];
 
-  function at(table, t) {
-    var x = t / STEP;
+  function at(table, t, step) {
+    var x = t / (step || STEP);
     var i = x < 0 ? 0 : x | 0;
     if (i >= table.length - 1) return table[table.length - 1];
     return table[i] + (table[i + 1] - table[i]) * (x - i);
@@ -106,7 +149,8 @@
     "uniform float uPix;",      // one device pixel, half-height units
     "uniform float uCssPix;",   // one CSS pixel, half-height units
     "uniform float uScale;",    // the 1280x720 design scale, clamped
-    "uniform float uCover;",    // the black cover's opacity
+    "uniform float uRevA;",     // how far the app is up at the top edge
+    "uniform float uRevB;",     // ...and how much further at the bottom edge
     "uniform float uStarP;",    // the star's brightness
     "uniform float uStarY;",    // its centre, half-height units (0 = middle)
     "uniform float uStarRot;",  // its rotation, radians",
@@ -141,7 +185,12 @@
     "  /* a hair of dither, so the black and the fade cannot band */",
     "  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);",
     "  emit += (n - 0.5) / 255.0 * smoothstep(0.0, 0.02, max(max(emit.r, emit.g), emit.b));",
-    "  gl_FragColor = vec4(emit, max(uCover, starA));",
+    "  /* The black is a gradient that lifts from the bottom edge up, not a flat",
+    "     cover: whatever is left of it is still black at the top and thinner the",
+    "     further down the window it gets. */",
+    "  float yN = 0.5 - 0.5 * p.y;",
+    "  float rev = clamp(uRevA + uRevB * yN, 0.0, 1.0);",
+    "  gl_FragColor = vec4(emit, 1.0 - (1.0 - starA) * rev);",
     "}"
   ].join("\n");
 
@@ -195,10 +244,11 @@
   }
 
   function frameUniforms(t) {
-    gl.uniform1f(uni.uCover, at(COVER, t));
+    gl.uniform1f(uni.uRevA, at(REV_A, t, FINE));
+    gl.uniform1f(uni.uRevB, at(REV_B, t, FINE));
     gl.uniform1f(uni.uStarP, at(ALPHA, t));
     gl.uniform1f(uni.uStarY, 1 - 2 * at(Y, t));   /* 0 = middle, -1 = bottom edge */
-    gl.uniform1f(uni.uStarRot, at(ROT, t) * Math.PI / 180);
+    gl.uniform1f(uni.uStarRot, at(ROT10, t, FINE) * Math.PI / 180);
   }
 
   function loop(now) {
@@ -272,7 +322,7 @@
     gl.enableVertexAttribArray(attrs.aPos);
     gl.vertexAttribPointer(attrs.aPos, 2, gl.FLOAT, false, 0, 0);
 
-    var names = ["uRes", "uPix", "uCssPix", "uScale", "uCover", "uStarP", "uStarY", "uStarRot"];
+    var names = ["uRes", "uPix", "uCssPix", "uScale", "uRevA", "uRevB", "uStarP", "uStarY", "uStarRot"];
     for (var i = 0; i < names.length; i++) uni[names[i]] = gl.getUniformLocation(prog, names[i]);
 
     gl.disable(gl.DEPTH_TEST);
