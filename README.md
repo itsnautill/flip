@@ -2,12 +2,12 @@
 
 A quiet study dashboard for Windows: a flip clock, a timer that gets out of your way, a timetable you can import from Excel, and a week board for the work in between.
 
-Built with Rust and Tauri 2. Everything stays on your machine: no account, no sync, and no telemetry unless you switch on the optional, anonymous usage counter.
+Built with Rust and Tauri 2. Everything stays on your machine: no account and no cloud. A phone or another computer can pair over your own Wi-Fi with a six-digit code, and nothing else leaves the network you are on. There is no telemetry unless you switch on the optional, anonymous usage counter.
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)
 ![Built with](https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202-000000)
 ![Languages](https://img.shields.io/badge/languages-English%20%7C%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-2ea44f)
-![Version](https://img.shields.io/badge/version-1.3.7-blue)
+![Version](https://img.shields.io/badge/version-1.4.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 English | [Tiếng Việt](README_VI.md)
@@ -58,6 +58,8 @@ A week grid of periods and days, colour-coded per subject, with the current peri
 - Export a ready-to-fill template spreadsheet
 - Hide weekends to fit a five-day week
 - Duplicate one subject across every cell that shares its name
+- Moving a row onto another row's exact time slot **swaps the two rows** instead of colliding, with Undo; anything in between still collides, so the day keeps its shape
+- Row names are yours: whatever a row is called, that is what it says, in every language
 
 ### Tasks
 
@@ -71,23 +73,28 @@ A week board of cards you can drag between days, or a flat list when you want to
 
 Six widgets on one page: the next lesson, today's list, what is due, tasks in flight, the current focus session, and a small stats card. The greeting follows the clock: morning, afternoon or evening. Drag the widgets to reorder them, and hide the ones you do not want.
 
+A **streak chip** lives in the header on every section: it counts your focus days, opens a small popover with the story behind the number, and lights up when today is on the streak.
+
 ### Settings
 
 | Section | What lives there |
 | --- | --- |
 | General | Language, clock format, animations, touch mode, Discord presence, sound effects, setup, updates |
-| Appearance | Five themes, eight accent colours, gradient background |
-| Data | Backups, restore, export |
+| Appearance | Nine themes, an accent hue dial, gradient background |
+| Sounds | Every cue on its own, so a sound can be quieted without silencing the rest |
+| Privacy | The optional usage counter, with the full disclosure next to the switch |
+| Data | Backups, restore, export, device sync |
+| About | Version, licences, the links in one place |
 
 **Animations** has four modes (*Extra*, *Normal*, *Fast* and *Snappy*), so the interface can feel lively, stay nearly still or drop movement altogether. `prefers-reduced-motion` always wins.
 
-**Language** switches the whole interface between English and Vietnamese, including dates, durations and plural forms (`14 Thg 11`, `1g 30p`).
+**Language** switches the whole interface between English and Vietnamese, including dates, durations and plural forms (`14 Thg 11`, `1g 30p`). Names you wrote yourself — a row, a subject, a day — are never translated.
 
 ---
 
 ## Install
 
-1. Download `Flip_1.3.7_x64-setup.exe` from [Releases](https://github.com/itsnautill/flip/releases/latest)
+1. Download `Flip_1.4.0_x64-setup.exe` from [Releases](https://github.com/itsnautill/flip/releases/latest)
 2. Run it. It installs per user, with no administrator prompt.
 3. Windows will show *"Windows protected your PC"* because the installer is not code-signed. Click **Run anyway** (see [the next section](#about-the-windows-warning) if you want to know why).
 
@@ -106,13 +113,13 @@ The first run shows **"Windows protected your PC"** with *Publisher: Unknown pub
 **To check that your download is the one built here:**
 
 ```powershell
-Get-FileHash .\Flip_1.3.7_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Flip_1.4.0_x64-setup.exe -Algorithm SHA256
 ```
 
-For 1.3.7 it should print:
+For 1.4.0 it should print:
 
 ```
-0eeab60d240646dfd541aa897fc2036d9fdd680f5ccf0bf28b01ad23189a1a4e
+bdc0f698d142c7b4583f72f43673d84be58cd07ad55dfb8f93cfee4f7d89ba8d
 ```
 
 **To stop the warning on your own machine:** right-click the `.exe`, open **Properties**, tick **Unblock**, then **OK**.
@@ -126,7 +133,7 @@ For everyone else, the warning only goes away once the installer is signed, and 
 A four-step setup appears the first time you open Flip:
 
 1. **Choose your language**: English or Tiếng Việt, switches instantly
-2. **Pick a look**: light or dark, and one of eight accent colours
+2. **Pick a look**: one of nine themes and an accent hue anywhere on the wheel
 3. **Your timetable**: weekdays shown, periods per day, sound on or off
 4. **All set**: straight into the app, or into the timetable to start filling it
 
@@ -145,11 +152,13 @@ Every step can be skipped, and **Settings → General → Setup** runs it again 
 | `S` | Open the set-timer dialog |
 | `R` | Reset the timer |
 | `T` | Switch 12/24-hour clock |
+| `N` | New task |
+| `Ctrl + 1` – `4` | Jump to a section |
 | `F` / `F11` | Toggle fullscreen |
 | `Esc` | Leave fullscreen |
 | `?` | Show the shortcut list |
 
-`F`, `F11` and `?` work in every section; the rest apply to the timer. Everything else can be done with the mouse alone.
+`F`, `F11`, `?`, `N` and `Ctrl + 1 – 4` work in every section; the rest apply to the timer. Everything else can be done with the mouse alone.
 
 ---
 
@@ -161,6 +170,7 @@ Everything lives in one folder:
 %APPDATA%\FlipData\
 ├── settings.json
 ├── board.json
+├── window.json
 └── backups\
     └── flip-backup-2026-11-14-0930.json
 ```
@@ -172,6 +182,10 @@ Both files are plain JSON that you can read and edit. Flip writes them through R
 **Export** produces CSV of your tasks and timetable, your settings as JSON, or a complete backup you can move to another machine.
 
 There is no cloud and no account. The only network traffic is the update check when you ask for it, plus the optional usage counter described below.
+
+### Wi-Fi sync
+
+A phone and a computer — or two computers — can trade their boards over the same Wi-Fi. **Settings → Data → Sync now** shows a six-digit code; the other device enters it, and the two find each other with a discovery datagram, so no IP address is ever typed. Whichever copy carries the later stamp wins, so one request moves data both ways. The ports are local (47821 and 47822) and the listeners only come up when a peer is already paired or you press **Sync now** — Windows may ask about the private-network firewall prompt once, for exactly that reason.
 
 ### Discord presence
 
@@ -247,6 +261,8 @@ cargo tauri dev      # hot-reloading development window
 cargo tauri build    # release build + NSIS installer
 ```
 
+The npm scripts in [`flip/package.json`](flip/package.json) (`npm run dev`, `npm run build`) are aliases for the same two cargo commands.
+
 Output lands in `flip/src-tauri/target/release/`, with the installer in `bundle/nsis/`.
 
 ---
@@ -257,19 +273,28 @@ Output lands in `flip/src-tauri/target/release/`, with the installer in `bundle/
 flip/
 ├── ui/                   frontend, no build step
 │   ├── index.html        markup and script order
-│   ├── style.css         all styling, including the motion modes
-│   ├── app.js            tabs, settings, sound, shortcuts
+│   ├── style.css         base styling, including the motion modes
+│   ├── tokens.css        design tokens, polish.css and refine.css the skins
+│   ├── m3.css / m3.js    the Material 3 skin
+│   ├── boot.js           first paint and view restore
+│   ├── app.js            tabs, settings, sounds, shortcuts
 │   ├── flipcard.js       the split-flap digit animation
 │   ├── board.js          shared helpers, modals, drag and drop
 │   ├── timetable.js      the week grid
 │   ├── tasks.js          board and list views
 │   ├── dashboard.js      the widget grid
-│   ├── data.js           backups, restore, export
+│   ├── data.js           backups, restore, export, Wi-Fi sync panel
+│   ├── color.js          the accent-hue colour maths
+│   ├── themes.js         the nine themes
+│   ├── datepicker.js     the due-date picker
 │   ├── xlsx.js           a minimal .xlsx reader and writer
 │   ├── i18n.js           the English ↔ Vietnamese translation layer
 │   ├── setup.js          the first-run wizard
+│   ├── tour.js           the guided tour
 │   ├── about.js          the About card
-│   └── update.js         version check and manifest parsing
+│   ├── telemetry.js      the optional usage counter
+│   ├── update.js         version check and manifest parsing
+│   └── sfx/              the sound cues, decoded once and kept
 ├── src-tauri/
 │   ├── src/
 │   │   ├── lib.rs        app setup, data folder, command registration
@@ -280,6 +305,10 @@ flip/
 │   │   ├── clock.rs      12/24-hour, dates, durations
 │   │   ├── ticker.rs     the one-second tick
 │   │   ├── settings.rs   persisted preferences
+│   │   ├── sync.rs       Wi-Fi pairing and board sync
+│   │   ├── discord.rs    Discord Rich Presence
+│   │   ├── update.rs     update download and install
+│   │   ├── window_state.rs  size and position memory
 │   │   └── backup.rs     backup encode/decode and CSV export
 │   ├── icons/            icons plus make_icons.py
 │   └── tauri.conf.json   window, bundle and version config
@@ -296,7 +325,7 @@ Two rules keep the code honest: **Rust is the only thing that writes to disk**, 
 
 ```bash
 cd flip/src-tauri
-cargo test                                  # 52 tests
+cargo test                                  # 101 tests
 cargo clippy --all-targets -- -D warnings   # clean
 cargo fmt --check
 ```
@@ -309,7 +338,7 @@ The frontend has no test runner by design; it is verified by building and using 
 
 ## Limitations
 
-- **Windows only.** The build targets x64 NSIS; macOS and Linux would need their own bundling.
+- **Windows first.** The desktop build targets x64 NSIS; macOS and Linux would need their own bundling. An Android build shares the same codebase — see [`flip/ANDROID.md`](flip/ANDROID.md) — but it is experimental.
 - **Unsigned installer**, so SmartScreen warns on first run.
 - **Updates run the new installer in place** but are not signed, so Windows asks before it runs and a heuristic engine or two may still flag a fresh build.
 - **English and Vietnamese only**, and only the first worksheet of an imported `.xlsx` is read.
@@ -320,6 +349,6 @@ The frontend has no test runner by design; it is verified by building and using 
 
 Made by [@itsnautill](https://github.com/itsnautill). Built on [Tauri](https://tauri.app), [Rust](https://www.rust-lang.org) and [Chrono](https://github.com/chronotope/chrono).
 
-Sound effects are synthesised at runtime with the Web Audio API, so there are no audio files in the repository.
+Sound effects ship as small recordings in [`flip/ui/sfx/`](flip/ui/sfx/), decoded once at start and kept in memory.
 
 Released under the [MIT License](LICENSE).

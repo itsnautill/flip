@@ -2,12 +2,12 @@
 
 Một bảng điều khiển học tập yên tĩnh cho Windows: đồng hồ lật, bộ hẹn giờ không làm phiền bạn, thời khóa biểu có thể nhập từ Excel, và bảng công việc theo tuần cho những việc nằm giữa các tiết học.
 
-Xây dựng bằng Rust và Tauri 2. Mọi thứ nằm trên máy của bạn: không tài khoản, không đồng bộ, và không theo dõi trừ khi bạn tự bật bộ đếm lượt dùng ẩn danh (tùy chọn).
+Xây dựng bằng Rust và Tauri 2. Mọi thứ nằm trên máy của bạn: không tài khoản, không đám mây (điện thoại hoặc máy khác có thể ghép nối qua Wi-Fi nhà bạn bằng mã sáu chữ số), và không theo dõi trừ khi bạn tự bật bộ đếm lượt dùng ẩn danh (tùy chọn).
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)
 ![Built with](https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202-000000)
 ![Languages](https://img.shields.io/badge/languages-English%20%7C%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-2ea44f)
-![Version](https://img.shields.io/badge/version-1.3.7-blue)
+![Version](https://img.shields.io/badge/version-1.4.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 [English](README.md) | Tiếng Việt
@@ -76,7 +76,7 @@ Sáu widget trên một trang: tiết học kế tiếp, danh sách hôm nay, vi
 | Mục | Nội dung |
 | --- | --- |
 | General | Ngôn ngữ, định dạng đồng hồ, hiệu ứng, chế độ cảm ứng, Discord presence, âm thanh, thiết lập, cập nhật |
-| Appearance | Năm chủ đề, tám màu nhấn, nền chuyển sắc |
+| Appearance | Chín chủ đề, chọn sắc màu nhấn tuỳ ý, nền chuyển sắc |
 | Data | Sao lưu, khôi phục, xuất dữ liệu |
 
 **Animations** có bốn chế độ (*Extra*, *Normal*, *Fast* và *Snappy*), để giao diện có thể sinh động, gần như đứng yên, hoặc bỏ hẳn chuyển động. `prefers-reduced-motion` luôn được ưu tiên.
@@ -87,7 +87,7 @@ Sáu widget trên một trang: tiết học kế tiếp, danh sách hôm nay, vi
 
 ## Cài đặt
 
-1. Tải `Flip_1.3.7_x64-setup.exe` từ [Releases](https://github.com/itsnautill/flip/releases/latest)
+1. Tải `Flip_1.4.0_x64-setup.exe` từ [Releases](https://github.com/itsnautill/flip/releases/latest)
 2. Chạy tệp. Bộ cài đặt cài theo từng người dùng, không cần quyền quản trị.
 3. Windows sẽ hiện *"Windows protected your PC"* vì bộ cài đặt chưa được ký số. Nhấn **Run anyway** (xem [phần tiếp theo](#về-cảnh-báo-của-windows) nếu bạn muốn biết lý do).
 
@@ -106,13 +106,13 @@ Lần chạy đầu tiên sẽ hiện **"Windows protected your PC"** với dòn
 **Để kiểm tra bản tải về đúng là bản được build ở đây:**
 
 ```powershell
-Get-FileHash .\Flip_1.3.7_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Flip_1.4.0_x64-setup.exe -Algorithm SHA256
 ```
 
-Với bản 1.3.7, kết quả phải là:
+Với bản 1.4.0, kết quả phải là:
 
 ```
-0eeab60d240646dfd541aa897fc2036d9fdd680f5ccf0bf28b01ad23189a1a4e
+bdc0f698d142c7b4583f72f43673d84be58cd07ad55dfb8f93cfee4f7d89ba8d
 ```
 
 **Để tắt cảnh báo trên máy của riêng bạn:** nhấp chuột phải vào tệp `.exe`, mở **Properties**, tick **Unblock**, rồi nhấn **OK**.
@@ -126,7 +126,7 @@ Với những người khác, cảnh báo chỉ biến mất khi bộ cài đặ
 Một trình thiết lập bốn bước xuất hiện lần đầu bạn mở Flip:
 
 1. **Chọn ngôn ngữ**: English hoặc Tiếng Việt, đổi ngay lập tức
-2. **Chọn giao diện**: sáng hoặc tối, và một trong tám màu nhấn
+2. **Chọn giao diện**: một trong chín chủ đề và sắc màu nhấn tuỳ ý trên bánh xe
 3. **Thời khóa biểu của bạn**: các ngày hiển thị, số tiết mỗi ngày, bật hoặc tắt âm thanh
 4. **Hoàn tất**: vào thẳng ứng dụng, hoặc vào thời khóa biểu để bắt đầu điền
 
@@ -296,7 +296,7 @@ Hai quy tắc giữ cho mã nguồn trung thực: **Rust là thứ duy nhất gh
 
 ```bash
 cd flip/src-tauri
-cargo test                                  # 52 bài kiểm thử
+cargo test                                  # 101 bài kiểm thử
 cargo clippy --all-targets -- -D warnings   # sạch
 cargo fmt --check
 ```
@@ -320,6 +320,6 @@ Phần giao diện cố ý không có trình chạy kiểm thử; nó được x
 
 Tạo bởi [@itsnautill](https://github.com/itsnautill). Xây dựng trên [Tauri](https://tauri.app), [Rust](https://www.rust-lang.org) và [Chrono](https://github.com/chronotope/chrono).
 
-Hiệu ứng âm thanh được tổng hợp trực tiếp bằng Web Audio API khi chạy, nên không có tệp âm thanh nào trong kho mã nguồn.
+Hiệu ứng âm thanh đi kèm dưới dạng các tệp ghi âm nhỏ trong `flip/ui/sfx/`, được giải mã một lần khi khởi động và giữ trong bộ nhớ.
 
 Phát hành theo [Giấy phép MIT](LICENSE).
