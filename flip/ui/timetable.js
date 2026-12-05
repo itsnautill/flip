@@ -396,41 +396,25 @@
       });
     }
 
-    /* Stored labels are the backend's "Period N", which counts break rows too
-       and so repeats a number in a day. Number the class rows only, at render
-       time: a hand-written label is shown exactly, and the saved data is never
-       touched. */
-    var classNumber = 0;
-    var labels = {};
-    periods.forEach(function (period) {
-      if (period["break"]) {
-        labels[period.id] = period.label;
-      } else {
-        classNumber += 1;
-        labels[period.id] = /^period\s+\d+$/i.test(String(period.label || ""))
-          ? "Period " + classNumber
-          : period.label;
-      }
-    });
-
     periods.forEach(function (period) {
       grid.appendChild(
-        timeCell(period, labels[period.id], view.currentPeriod === period.id, period.id === nextId)
+        timeCell(period, period.label, view.currentPeriod === period.id, period.id === nextId)
       );
 
       if (period["break"]) {
         var bar = Board.el(
           "div",
           "tt-break" + (view.currentPeriod === period.id ? " now" : ""),
-          labels[period.id]
+          period.label
         );
+        bar.setAttribute("data-raw", "");
         bar.style.gridColumn = "2 / span " + Math.max(1, days.length);
         grid.appendChild(bar);
         return;
       }
 
       days.forEach(function (day) {
-        grid.appendChild(dayCell(view, day, period, labels[period.id]));
+        grid.appendChild(dayCell(view, day, period, period.label));
       });
     });
 
@@ -868,7 +852,10 @@
   function timeCell(period, label, isNow, isNext) {
     var cell = Board.el("button", "tt-time" + (isNow ? " now" : "") + (isNext ? " next" : ""));
     cell.type = "button";
-    cell.appendChild(Board.el("span", "tt-time-label", label));
+    /* The label is the user's own name for this row; never translate it. */
+    var name = Board.el("span", "tt-time-label", label);
+    name.setAttribute("data-raw", "");
+    cell.appendChild(name);
     if (isNow) cell.appendChild(Board.el("span", "tt-flag", "Now"));
     else if (isNext) cell.appendChild(Board.el("span", "tt-flag ghost", "Next"));
     cell.appendChild(Board.el("span", "tt-time-range", period.start + " – " + period.end));
@@ -1552,16 +1539,46 @@
       body: body,
       saveLabel: "Save",
       onSave: function () {
+        var start = startInput.value;
+        var end = endInput.value;
+        var shift = shiftInput.checked;
         return Board.action({
           kind: "updatePeriod",
           id: period.id,
           label: labelInput.value,
-          start: startInput.value,
-          end: endInput.value,
+          start: start,
+          end: end,
           isBreak: breakInput.checked,
-          shiftLater: shiftInput.checked,
+          shiftLater: shift,
         }).then(function (ok) {
-          return ok ? null : "That time was not saved - check the message at the bottom.";
+          if (ok) return null;
+          /* Moving a row exactly onto another row's slot trades the two
+             instead of colliding: the day keeps its shape. */
+          var twin = null;
+          if (!shift) {
+            var view = Board.view() || { periods: [] };
+            twin = (view.periods || []).find(function (other) {
+              return (
+                other.id !== period.id &&
+                other.start === start &&
+                other.end === end
+              );
+            });
+          }
+          if (!twin) {
+            return "That time was not saved - check the message at the bottom.";
+          }
+          return Board.action({
+            kind: "swapPeriods",
+            id: period.id,
+            with: twin.id,
+          }).then(function (swapped) {
+            if (!swapped) {
+              return "That time was not saved - check the message at the bottom.";
+            }
+            Board.toast("Swapped times with " + twin.label, "Undo", stepBack);
+            return null;
+          });
         });
       },
       onDelete: function () {

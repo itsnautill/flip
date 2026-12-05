@@ -99,9 +99,8 @@
     "overdue": "quá hạn",
     "now": "bây giờ",
     "break": "nghỉ",
-    "Break": "Nghỉ",
-    "Lunch": "Nghỉ trưa",
-    "Morning break": "Ra chơi",
+    /* Row labels ("Break", "Lunch", "Period 2"…) are the user's own names and
+       are shown exactly as stored, in every language. */
     "high": "cao",
     "tasks done": "việc đã xong",
     "open tasks": "việc còn mở",
@@ -804,10 +803,15 @@
   /* Counts and durations are assembled at runtime, so they need rules. */
   var RULES = [
     [/^Version (.+) is available$/, "Đã có bản $1"],
+    /* Remove confirms name a row or day; the name itself stays as it is. */
+    [/^Remove (.+)\?$/, "Xoá $1?"],
+    [/^(\d+) lessons? in this row will be removed\.$/, "$1 tiết trong hàng này sẽ bị xoá."],
+    [/^(\d+) lessons? on (.+) will be removed\.$/, "$1 tiết vào $2 sẽ bị xoá."],
+    [/^Remove (.+)$/, "Xoá $1"],
+    [/^(.+) removed$/, "Đã xoá $1"],
     [/^Version ([\d.]+)$/, "Phiên bản $1"],
     [/^(\d+) of (\d+) done$/, "$1/$2 đã xong"],
     [/^(\d+) of (\d+) done this week$/, "$1/$2 việc đã xong tuần này"],
-    [/^(?:Period|Tiết) (\d+)$/, "Tiết $1"],
     [
       /^(\d+) tasks? left today · (\d+) of (\d+) done this week$/,
       "$1 việc còn lại hôm nay · $2/$3 việc đã xong tuần này"
@@ -906,6 +910,18 @@
       );
     }
 
+    /* A row label rides along from Rust ("That overlaps Nghỉ trưa."). */
+    var overlaps = trimmed.match(/^That overlaps (.+)\.$/);
+    if (overlaps) {
+      return text.replace(trimmed, "Trùng với " + overlaps[1] + ".");
+    }
+
+    /* A swap names the row it traded places with. */
+    var swapped = trimmed.match(/^Swapped times with (.+)$/);
+    if (swapped) {
+      return text.replace(trimmed, "Đã hoán đổi giờ với " + swapped[1]);
+    }
+
     /* "Title · due Nov 24": translate the tail, keep the title as it is. */
     var tail = trimmed.match(/^(.*) · (due|overdue) ([A-Z][a-z]{2} \d+)$/);
     if (tail) {
@@ -953,11 +969,14 @@
   function translateTextNode(node) {
     var parent = node.parentElement;
     if (!parent || SKIP[parent.tagName]) return;
+    /* Row labels carry the user's own names; [data-raw] opts a subtree out. */
+    if (parent.closest("[data-raw]")) return;
     var next = translate(node.nodeValue);
     if (next !== node.nodeValue) node.nodeValue = next;
   }
 
   function translateAttributes(element) {
+    if (element.closest && element.closest("[data-raw]")) return;
     for (var i = 0; i < ATTRS.length; i++) {
       var attr = ATTRS[i];
       if (!element.hasAttribute || !element.hasAttribute(attr)) continue;

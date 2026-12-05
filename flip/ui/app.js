@@ -2262,6 +2262,14 @@
        the clock's column lines up with the pages that do. */
     var gutter = view.offsetWidth - view.clientWidth;
     if (gutter > 0) chromeColumn.gutter = gutter;
+    recomputeColumn();
+  }
+
+  /* The insets follow from the paddings, the gutter and the window width, so a
+     resize can recompute them even on a page that cannot be measured: the
+     clock has no title block, and restoring a maximized window there used to
+     keep the maximized insets (and the maximized window a windowed pair). */
+  function recomputeColumn() {
     var width = (document.documentElement.clientWidth || window.innerWidth) - chromeColumn.gutter;
     var inner = width - chromeColumn.padLeft - chromeColumn.padRight;
     var column = Math.min(inner, 1400);
@@ -2280,6 +2288,7 @@
       return;
     }
     if (view.querySelector(".view-head")) columnOf(view);
+    else recomputeColumn();
     if (!chromeColumn.left && !chromeColumn.right) return;
     head.style.paddingLeft = chromeColumn.left + "px";
     head.style.paddingRight = chromeColumn.right + "px";

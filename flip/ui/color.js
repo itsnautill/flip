@@ -309,11 +309,19 @@
     var levelChroma = dark ? [0.014, 0.016, 0.018, 0.02, 0.022] : [0.006, 0.012, 0.015, 0.018, 0.021];
 
     /* Accent-coloured text has to clear AA against the surface it sits on and
-       the soft container behind chips, whatever hue was chosen. */
+       the soft container behind chips, whatever hue was chosen. Containers are
+       darker than the base surface on light and lighter on dark, and accent
+       labels land on them too (chips, menus, the toast), so both pass here. */
     var textWeight = dark ? 0.84 : 0.46;
     var textChroma = dark ? 0.1 : 0.12;
     var text = oklch(textWeight, textChroma, h);
-    for (var step = 0; step < 24 && contrast(text, surface) < 4.6; step++) {
+    var container = at(levels[3], levelChroma[3]);
+    for (
+      var step = 0;
+      step < 24 &&
+      (contrast(text, surface) < 4.6 || contrast(text, container) < 4.5);
+      step++
+    ) {
       textWeight = clamp(textWeight + (dark ? 0.015 : -0.015), 0.16, 0.96);
       text = oklch(textWeight, textChroma, h);
     }

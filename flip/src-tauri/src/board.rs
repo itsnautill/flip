@@ -647,6 +647,14 @@ pub enum BoardAction {
     RemovePeriod {
         id: String,
     },
+    /// Moving a row onto another row's exact slot trades the two: times and
+    /// list slots exchange, so the day keeps its shape. The set of occupied
+    /// ranges is unchanged, which is why this can never collide.
+    SwapPeriods {
+        id: String,
+        #[serde(rename = "with")]
+        with: String,
+    },
     SetWeekend {
         show: bool,
     },
@@ -811,6 +819,7 @@ impl Board {
             } => self.update_period(&id, &label, &start, &end, is_break, shift_later),
             BoardAction::AddPeriod => self.add_period(),
             BoardAction::RemovePeriod { id } => self.remove_period(&id),
+            BoardAction::SwapPeriods { id, with } => self.swap_periods(&id, &with),
             BoardAction::SetWeekend { show } => {
                 self.days.retain(|d| d != "Sat" && d != "Sun");
                 if show {
@@ -1671,6 +1680,32 @@ impl Board {
             .filter(|p| !p.is_break)
             .position(|p| p.id == id)
             .map_or(0, |i| i + 1)
+    }
+
+    /// Exchanges two rows: each keeps its label and break flag and takes the
+    /// other's times and list slot, so the timetable reads as if the two rows
+    /// changed places. The set of occupied ranges is untouched.
+    fn swap_periods(&mut self, id: &str, with: &str) -> Result<(), String> {
+        if id == with {
+            return Err("Pick two different rows to swap.".into());
+        }
+        let a = self
+            .periods
+            .iter()
+            .position(|p| p.id == id)
+            .ok_or("That row no longer exists.")?;
+        let b = self
+            .periods
+            .iter()
+            .position(|p| p.id == with)
+            .ok_or("That row no longer exists.")?;
+        self.periods.swap(a, b);
+        let (a_start, a_end) = (self.periods[a].start.clone(), self.periods[a].end.clone());
+        self.periods[a].start = self.periods[b].start.clone();
+        self.periods[a].end = self.periods[b].end.clone();
+        self.periods[b].start = a_start;
+        self.periods[b].end = a_end;
+        Ok(())
     }
 
     fn add_period(&mut self) -> Result<(), String> {
@@ -3322,6 +3357,40 @@ mod tests {
         let task = board.tasks.iter().find(|t| t.id == "t1").expect("task");
         assert!(!task.done, "a repeating task never rests in done");
         assert_eq!(task.date.as_deref(), Some("2026-11-16"));
+    }
+
+    #[test]
+    fn swapping_two_rows_exchanges_times_and_slots() {
+        let mut board = Board {
+            days: vec!["Mon".into()],
+            periods: vec![
+                period("p1", "Period 1", "07:30", "08:15", false),
+                period("lunch", "Lunch", "11:30", "13:00", true),
+                period("p4", "Period 4", "13:00", "13:45", false),
+            ],
+            ..Board::default()
+        };
+        board
+            .apply(
+                BoardAction::SwapPeriods {
+                    id: "p4".into(),
+                    with: "lunch".into(),
+                },
+                "2026-11-09",
+            )
+            .expect("swap");
+        let lunch = board.periods.iter().find(|p| p.id == "lunch").unwrap();
+        let p4 = board.periods.iter().find(|p| p.id == "p4").unwrap();
+        // Lunch moved up into Period 4's old slot; Period 4 took the later one.
+        assert_eq!(lunch.start, "13:00");
+        assert_eq!(lunch.end, "13:45");
+        assert!(lunch.is_break);
+        assert_eq!(p4.start, "11:30");
+        assert_eq!(p4.end, "13:00");
+        assert!(!p4.is_break);
+        // The list stays in time order: lunch's row now sits where p4 was.
+        let order: Vec<&str> = board.periods.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(order, vec!["p1", "p4", "lunch"]);
     }
 
     #[test]

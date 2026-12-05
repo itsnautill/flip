@@ -221,6 +221,26 @@
     }, entry.left);
   }
 
+  /* A repeat of a living message moves its card to the newest spot and runs
+     the countdown again: the news is the repeat, not a second copy. */
+  function refreshToast(entry, duration) {
+    clearTimeout(entry.timer);
+    entry.left = duration;
+    toastStack.splice(toastStack.indexOf(entry), 1);
+    toastStack.unshift(entry);
+    var root = toastRoot();
+    root.appendChild(entry.node);
+    var fill = entry.node.querySelector(".toast-progress i");
+    if (fill) {
+      /* A fresh element restarts the countdown animation from full. */
+      var fresh = fill.cloneNode(false);
+      fresh.style.setProperty("--toast-ms", duration + "ms");
+      fill.parentNode.replaceChild(fresh, fill);
+    }
+    paintToasts();
+    armToast(entry, duration);
+  }
+
   function toast(message, options) {
     var root = toastRoot();
     if (!root) return;
@@ -233,6 +253,15 @@
        cue has just answered the same moment (a dialog saving, a sync finishing)
        the toast stays quiet instead of talking over it. */
     if (!opts.silent && window.performance.now() - lastCueAt > 450) cue("remove");
+
+    /* The same message twice is one message met twice: a repeated save that
+       fails the same way refreshes the living copy instead of stacking twins. */
+    for (var i = 0; i < toastStack.length; i++) {
+      if (toastStack[i].text === message) {
+        refreshToast(toastStack[i], opts.duration || (opts.actionLabel ? 6500 : 3200));
+        return;
+      }
+    }
 
     var node = el("div", "toast");
     node.appendChild(el("span", "toast-text", message));
@@ -253,7 +282,7 @@
     bar.appendChild(fill);
     node.appendChild(bar);
 
-    var entry = { node: node, timer: 0, left: duration, startedAt: 0 };
+    var entry = { node: node, timer: 0, left: duration, startedAt: 0, text: message };
 
     /* Hovering pauses both the bar and the timer, so a long message can be
        read without it disappearing. */
@@ -267,7 +296,9 @@
     };
 
     toastStack.unshift(entry);
-    root.insertBefore(node, root.firstChild);
+    /* Newest closest to the corner: the eye lands there first, and older
+       notes drift up and fade instead of stacking on top of the answer. */
+    root.appendChild(node);
     paintToasts();
     armToast(entry, duration);
 

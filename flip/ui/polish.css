@@ -4139,23 +4139,40 @@ body.is-idle #stage {
 }
 
 /* On the Timer tab the big clock already tells the time, so the chip steps
-   aside - fading and shrinking away, and back when another tab opens. */
+   aside - sliding shut so the streak and buttons close the gap, and back
+   when another tab opens. The negative margins cancel the flex gap the
+   zero-width item would otherwise keep on both sides. */
 #focus-chip {
+  max-width: 150px;
+  overflow: hidden;
   transition:
+    max-width 0.24s ease,
+    margin 0.24s ease,
+    padding 0.24s ease,
+    border-width 0.24s ease,
     opacity 0.22s ease,
     transform 0.22s ease,
     visibility 0s;
 }
 
 body[data-view="timer"] #focus-chip {
+  max-width: 0;
+  margin-right: -8px;
+  padding-left: 0;
+  padding-right: 0;
+  border-width: 0;
   opacity: 0;
   transform: scale(0.9);
   visibility: hidden;
   pointer-events: none;
   transition:
+    max-width 0.24s ease,
+    margin 0.24s ease,
+    padding 0.24s ease,
+    border-width 0.24s ease,
     opacity 0.22s ease,
     transform 0.22s ease,
-    visibility 0s linear 0.22s;
+    visibility 0s linear 0.24s;
 }
 
 .focus-chip-dot {
@@ -5798,4 +5815,101 @@ html[data-m3="on"] .menu-list .menu-row:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+/* ==================================================== notifications */
+
+/* The stack lives in the window's quiet corner. Top-centre put every toast
+   over the greeting and the header actions; bottom-right keeps them off the
+   greeting (top-left), the primary button (top-right) and the streak bloom
+   (bottom-centre), and reads like a desktop notification should. */
+.toast-stack {
+  top: auto;
+  left: auto;
+  right: 22px;
+  bottom: 22px;
+  transform: none;
+  align-items: flex-end;
+}
+
+.toast-stack > .toast + .toast {
+  margin-top: 8px;
+}
+
+/* Android landscape parks the timer tools in the same corner. */
+html.is-android:not(.android-portrait) .toast-stack {
+  bottom: 76px;
+}
+
+.toast-stack > .toast {
+  padding: 12px 16px 14px;
+  gap: 14px;
+}
+
+.toast-stack .toast-text {
+  font-size: 13.5px;
+  line-height: 1.45;
+  padding-bottom: 2px;
+}
+
+/* The action is a quiet text button, not a chip: one accent word answers the
+   message. Sized down from the dialog-scale .btn the theme lends it, and kept
+   transparent so it never reads as a second card inside the toast. */
+.toast-stack .toast .btn,
+html[data-m3="on"] .toast-stack .toast .btn {
+  min-height: 28px;
+  padding: 0 12px;
+  font-size: 13px;
+  background: transparent;
+  border: 0;
+  color: var(--accent-text, var(--accent));
+}
+
+.toast-stack .toast .btn:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* The countdown is a small rail above the bottom edge, inset so its ends
+   never touch the card's corners — a timer, not an underline. */
+.toast-stack .toast-progress {
+  left: 14px;
+  right: 14px;
+  bottom: 5px;
+  height: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.toast-stack .toast-progress i {
+  border-radius: 2px;
+  /* The text weight of the accent, not the fill: the fill can sit within a
+     hair of the container it runs across (red on a light glass toast), and a
+     countdown that vanishes tells nothing. */
+  background: var(--accent-text, var(--accent));
+}
+
+/* Arrives from the corner it lives in, with one easing; the old rule entered
+   from above because the stack used to hang from the top edge. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 720px) {
+  .toast-stack {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    align-items: stretch;
+  }
+
+  .toast-stack > .toast {
+    max-width: 100%;
+  }
 }
