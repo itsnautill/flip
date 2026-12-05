@@ -1027,6 +1027,7 @@ pub fn sync_info(core: State<'_, SharedCore>) -> crate::sync::SyncInfo {
 /// `auto` says whether the background check should run.
 #[tauri::command]
 pub fn set_pair_code(
+    app: AppHandle,
     core: State<'_, SharedCore>,
     code: String,
     auto: Option<bool>,
@@ -1037,6 +1038,10 @@ pub fn set_pair_code(
             s.sync_auto = auto;
         }
     });
+    /* The user is pairing right now, so this is the moment the firewall may
+       ask about the network: the inbound listeners come up here, not at
+       launch. */
+    crate::sync::start_listeners(app, core.inner().clone());
     crate::sync::info(core.inner())
 }
 
@@ -1046,6 +1051,18 @@ pub fn sync_now(
     app: AppHandle,
     core: State<'_, SharedCore>,
 ) -> Result<crate::sync::SyncResult, String> {
+    crate::sync::sync_once(&app, core.inner())
+}
+
+/// The Sync now button: brings the inbound listeners up on demand (so the
+/// Windows firewall prompt only ever comes from this button, never from the
+/// app simply starting), then runs one sync.
+#[tauri::command]
+pub fn sync_start(
+    app: AppHandle,
+    core: State<'_, SharedCore>,
+) -> Result<crate::sync::SyncResult, String> {
+    crate::sync::start_listeners(app.clone(), core.inner().clone());
     crate::sync::sync_once(&app, core.inner())
 }
 

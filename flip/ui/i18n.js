@@ -80,6 +80,7 @@
     "Focus running": "Đang tập trung",
     "Session in progress": "Phiên đang chạy",
     "Stop": "Dừng",
+    "Stop timer": "Dừng hẹn giờ",
     "Open timer": "Mở hẹn giờ",
     "Focus session cancelled": "Đã huỷ phiên tập trung",
     "Focus stopped": "Đã dừng tập trung",
@@ -182,6 +183,15 @@
     "Due date": "Hạn",
     "Time": "Giờ",
     "Priority": "Ưu tiên",
+    "Repeats": "Lặp lại",
+    "Never": "Không lặp",
+    "Daily": "Hằng ngày",
+    "Weekly": "Hằng tuần",
+    "Monthly": "Hằng tháng",
+    "Choose a subject": "Chọn môn học",
+    "No subject": "Không có môn",
+    "Click the class this task is for": "Bấm vào tiết học của môn này",
+    "That box is empty": "Ô đó đang trống",
     "Notes (optional)": "Ghi chú (không bắt buộc)",
     "Edit task": "Sửa việc",
     "Save task": "Lưu việc",
@@ -248,6 +258,128 @@
     "Setup": "Thiết lập",
     "Run setup": "Chạy thiết lập",
     "Walk through the basics again": "Xem lại các bước cơ bản",
+    /* ---- the guide (setup wizard) ---- */
+    "Flip is a study companion: a timetable, tasks, a timer and your streak. This guide walks through all of it - about two minutes.":
+      "Flip là bạn đồng hành học tập: thời khóa biểu, công việc, hẹn giờ và chuỗi ngày học. Hướng dẫn này đi qua tất cả - khoảng hai phút.",
+    "Step 2 of 9": "Bước 2 trên 9",
+    "Step 3 of 9": "Bước 3 trên 9",
+    "Step 4 of 9": "Bước 4 trên 9",
+    "Step 5 of 9": "Bước 5 trên 9",
+    "Step 6 of 9": "Bước 6 trên 9",
+    "Step 7 of 9": "Bước 7 trên 9",
+    "Step 8 of 9": "Bước 8 trên 9",
+    "Step 9 of 9": "Bước 9 trên 9",
+    "Nine colour palettes, an accent slider and more live in Settings, under Appearance.":
+      "Chín bảng màu, thanh chỉnh màu nhấn và nhiều thứ khác nằm trong Cài đặt, mục Hiển thị.",
+    "Columns are days, rows are periods with their times. That is the whole map.":
+      "Cột là các ngày, hàng là các tiết kèm giờ học. Vậy là hết bản đồ.",
+    "click me": "bấm vào đây",
+    "Click an empty slot to put a subject there.":
+      "Bấm vào ô trống để đặt môn học vào đó.",
+    "Click a subject card to see its tasks. Double-click, or use its ⋯ menu, to edit it.":
+      "Bấm vào thẻ môn để xem công việc của môn đó. Bấm đúp, hoặc dùng menu ⋯, để sửa môn.",
+    "Drag a card onto another slot to move it. Hold Ctrl while dragging to place a copy instead.":
+      "Kéo thẻ sang ô khác để di chuyển. Giữ Ctrl khi kéo để đặt một bản sao.",
+    "Right-click a card for its menu: edit, duplicate, clear, or remove it everywhere.":
+      "Bấm chuột phải vào thẻ để mở menu: sửa, nhân đôi, xóa ô, hoặc xóa môn khỏi cả thời khóa biểu.",
+    "Made a mistake? Ctrl+Z undoes, Ctrl+Y redoes.":
+      "Lỡ tay? Ctrl+Z hoàn tác, Ctrl+Y làm lại.",
+    "Fill it fast": "Lấp đầy lưới thật nhanh",
+    "Three shortcuts turn an empty grid into a week in minutes.":
+      "Ba mẹo nhỏ biến lưới trống thành cả tuần trong vài phút.",
+    "Paint: pick a subject from the colour row under the grid, then click the slots it belongs in. Press Done when you are finished.":
+      "Tô màu: chọn một môn ở hàng màu dưới lưới, rồi bấm vào các ô cần xếp môn đó. Bấm Xong khi bạn xong việc.",
+    "Import: the Import button reads an Excel (.xlsx) file. School spreadsheets work as they are - Vietnamese grids, break rows like Ra chơi and BUỔI CHIỀU included.":
+      "Nhập: nút Nhập đọc tệp Excel (.xlsx). Bảng của trường dùng được luôn - lưới kiểu Việt Nam, cả các hàng Ra chơi và BUỔI CHIỀU.",
+    "Add row: need an extra period? Add row makes one, and every row's ⋯ menu renames it or retimes it.":
+      "Thêm hàng: cần thêm một tiết? Thêm hàng tạo một hàng mới, và menu ⋯ của mỗi hàng đổi tên hoặc đổi giờ được.",
+    "Tasks and the week board": "Công việc và bảng tuần",
+    "Homework lives with its subject, and plans live on the week board.":
+      "Bài tập nằm cùng môn của nó, còn kế hoạch nằm trên bảng tuần.",
+    "Click a subject card in the timetable to open that subject's tasks.":
+      "Bấm vào thẻ môn trong thời khóa biểu để mở công việc của môn đó.",
+    "New task adds one. Give it a due date and it shows up under Upcoming deadlines.":
+      "Việc mới tạo một việc. Đặt hạn cuối và việc sẽ hiện trong mục Sắp đến hạn.",
+    "On the week board, drag a task to another day to reschedule it. Week and List switch between the board and a plain list.":
+      "Trên bảng tuần, kéo việc sang ngày khác để đổi lịch. Tuần và Danh sách đổi giữa bảng và danh sách thường.",
+    "Tick a task when it is done.": "Đánh dấu vào việc khi xong.",
+    "Timer and focus": "Hẹn giờ và tập trung",
+    "Two ways to study against the clock, both in the Timer tab.":
+      "Hai cách học với đồng hồ đếm, đều ở tab Hẹn giờ.",
+    "Set a countdown, press start, and the flip clock flips every second. Each sound can be switched off in Settings, under Sounds.":
+      "Đặt thời gian đếm ngược, bấm bắt đầu, và đồng hồ lật sẽ lật từng giây. Mỗi âm thanh có thể tắt riêng trong Cài đặt, mục Âm thanh.",
+    "Focus runs a study session and saves it. Finished sessions feed your streak and the This week card.":
+      "Tập trung chạy một phiên học và lưu lại. Phiên xong nuôi chuỗi ngày học và thẻ Tuần này.",
+    "The countdown keeps running while you use other tabs.":
+      "Thời gian đếm vẫn chạy khi bạn dùng tab khác.",
+    "The dashboard": "Bảng tổng quan",
+    "Everything urgent on one page, so the day opens itself.":
+      "Mọi thứ cần thiết trên một trang, để ngày mới tự mở ra.",
+    "Next up shows the lesson you are in or the one coming up.":
+      "Tiết tiếp theo cho biết tiết bạn đang học hoặc tiết sắp tới.",
+    "Today's schedule is the day's timetable; Upcoming deadlines counts down the tasks that need handing in.":
+      "Lịch hôm nay là thời khóa biểu trong ngày; Sắp đến hạn đếm ngược các việc cần nộp.",
+    "Today's tasks, Focus session and This week round it out. Arrange reorders the cards or hides the ones you do not use.":
+      "Việc hôm nay, Phiên tập trung và Tuần này làm nên bộ đầy đủ. Sắp xếp đổi thứ tự các thẻ hoặc ẩn thẻ bạn không dùng.",
+    "Your data stays yours": "Dữ liệu của bạn vẫn thuộc về bạn",
+    "Everything lives on this computer, and backups are kept for you.":
+      "Mọi thứ nằm trên máy này, và bản sao lưu được giữ sẵn cho bạn.",
+    "Settings, under Data, makes backups and exports the timetable to Excel or CSV any time.":
+      "Cài đặt, mục Dữ liệu, tạo bản sao lưu và xuất thời khóa biểu ra Excel hoặc CSV bất cứ lúc nào.",
+    "Two computers can share one timetable: open Data on both, type the same code, then press Sync now.":
+      "Hai máy có thể dùng chung một thời khóa biểu: mở Dữ liệu trên cả hai máy, nhập cùng một mã, rồi bấm Đồng bộ ngay.",
+    "Nothing leaves the device until a code has been typed in - and there is no account anywhere.":
+      "Không gì rời khỏi máy cho đến khi bạn nhập mã - và không có tài khoản nào ở bất cứ đâu.",
+    "Press ? any time for the keyboard shortcuts.":
+      "Nhấn ? bất cứ lúc nào để xem phím tắt.",
+    "This guide replays from Settings, under Run setup.":
+      "Hướng dẫn này chạy lại từ Cài đặt, mục Chạy thiết lập.",
+    "Try it": "Thử ngay",
+    "Timetable is ready. Click any empty slot to add a subject.":
+      "Thời khóa biểu đã sẵn sàng. Bấm vào ô trống để thêm môn.",
+    "Click any empty slot to add a subject. Drag cards to move them.":
+      "Bấm vào ô trống để thêm môn. Kéo thẻ để di chuyển.",
+    "The week board: drag a task to another day to reschedule it.":
+      "Bảng tuần: kéo việc sang ngày khác để đổi lịch.",
+    "Set a length and press start.": "Đặt thời lượng rồi bấm bắt đầu.",
+    /* ---- the guided tour ---- */
+    "Take the tour": "Dạo qua ứng dụng",
+    "Guided tour": "Hướng dẫn",
+    "Skip tour": "Bỏ qua hướng dẫn",
+    "Finish": "Hoàn thành",
+    "Tour finished - press ? any time for shortcuts.":
+      "Hết hướng dẫn - nhấn ? bất cứ lúc nào để xem phím tắt.",
+    "This guide happens in the real app - no slides. First stop: your timetable. Click the Timetable tab.":
+      "Hướng dẫn này diễn ra ngay trong ứng dụng - không có slide. Điểm dừng đầu: thời khóa biểu. Bấm tab Thời khóa biểu.",
+    "Every box is a period. Click any empty box to put a subject there.":
+      "Mỗi ô là một tiết. Bấm vào một ô trống bất kỳ để đặt môn vào đó.",
+    "First, build your week: pick your days and periods here. Every box they create is a period you can click - click an empty one to put a subject there.":
+      "Trước tiên, dựng tuần của bạn: chọn ngày và các tiết ở đây. Mỗi ô tạo ra là một tiết bạn có thể bấm - bấm vào ô trống để đặt môn vào đó.",
+    "The subject sheet: give it a name, pick a colour, then Save. Escape backs out.":
+      "Phiếu môn học: đặt tên, chọn màu, rồi Lưu. Escape để thoát.",
+    "The colour row: pick a subject here, then click more boxes to paint them. The pin keeps this row in place.":
+      "Hàng màu: chọn một môn ở đây, rồi bấm vào các ô khác để tô. Ghim giữ hàng này luôn hiển thị.",
+    "Homework lives in Tasks. Open it.": "Bài tập nằm trong Công việc. Mở ra.",
+    "The week board: drag a task to another day to reschedule it. Week and List switch views.":
+      "Bảng tuần: kéo việc sang ngày khác để đổi lịch. Tuần và Danh sách đổi kiểu xem.",
+    "Now the fun part - the flip clock. Open the Timer.":
+      "Đến phần vui - đồng hồ lật. Mở Hẹn giờ.",
+    "Switch to Timer, then press play. The clock flips every second.":
+      "Chuyển sang Hẹn giờ, rồi bấm phát. Đồng hồ lật từng giây.",
+    "Back to the dashboard - your day at a glance.":
+      "Về lại tổng quan - cả ngày của bạn trên một trang.",
+    "The cards rearrange with Arrange, and ? shows the shortcuts any time. That is the whole loop - happy studying!":
+      "Các thẻ sắp xếp lại bằng Sắp xếp, và ? hiện phím tắt bất cứ lúc nào. Vậy là hết vòng lặp - học vui!",
+    "Step 1 of 10": "Bước 1 trên 10",
+    "Step 2 of 10": "Bước 2 trên 10",
+    "Step 3 of 10": "Bước 3 trên 10",
+    "Step 4 of 10": "Bước 4 trên 10",
+    "Step 5 of 10": "Bước 5 trên 10",
+    "Step 6 of 10": "Bước 6 trên 10",
+    "Step 7 of 10": "Bước 7 trên 10",
+    "Step 8 of 10": "Bước 8 trên 10",
+    "Step 9 of 10": "Bước 9 trên 10",
+    "Step 10 of 10": "Bước 10 trên 10",
     "Welcome to Flip": "Chào mừng đến với Flip",
     "Choose your language": "Chọn ngôn ngữ",
     "Share anonymous usage": "Chia sẻ thống kê ẩn danh",
@@ -288,6 +420,14 @@
     "Mint": "Bạc hà",
     "Slate": "Đá xám",
     "Midnight": "Nửa đêm",
+    "Ocean": "Đại dương",
+    "Lavender": "Oải hương",
+    "Ember": "Than hồng",
+    "Forest": "Rừng xanh",
+    "Study streak": "Chuỗi ngày học",
+    "Best streak": "Kỷ lục",
+    "Ten minutes of focus a day keeps the streak alive.":
+      "Mỗi ngày tập trung 10 phút để giữ chuỗi.",
     "Follows your computer's light or dark setting.":
       "Theo thiết lập sáng hoặc tối của máy.",
     "The custom palette uses this base.": "Giao diện tuỳ chọn dùng nền này.",
@@ -431,6 +571,7 @@
     "subject": "môn",
     "subjects": "môn",
     "Paint": "Tô màu",
+    "All subjects": "Tất cả các môn",
     "Keep subjects in the Paint strip": "Ghim môn học trong thanh Tô màu",
     "Unpin subjects": "Bỏ ghim môn học",
     "Subjects": "Môn học",

@@ -301,6 +301,27 @@ fn split_row(line: &str, separator: char) -> Vec<String> {
     cells
 }
 
+/// Splits the paste into records without breaking a quoted cell that holds a
+/// line break - Excel quotes a cell like "Thứ
+/// Tiết", and its newline must not split the row.
+fn table_records(body: &str) -> Vec<String> {
+    let mut records: Vec<String> = Vec::new();
+    let mut current = String::new();
+    let mut quoted = false;
+    for c in body.chars() {
+        match c {
+            '"' => {
+                quoted = !quoted;
+                current.push(c);
+            }
+            '\n' if !quoted => records.push(std::mem::take(&mut current)),
+            _ => current.push(c),
+        }
+    }
+    records.push(current);
+    records
+}
+
 /// Picks the separator a pasted table uses. Tabs win, then semicolons when
 /// they outnumber commas, because that is what a Vietnamese Excel copies.
 fn pick_separator(text: &str) -> char {
@@ -325,30 +346,112 @@ fn clean(value: &str) -> String {
     value.trim().to_string()
 }
 
-fn day_of(value: &str) -> Option<String> {
-    let key = value
-        .trim()
+/// Folds Vietnamese letters onto plain ASCII, so "Thứ 2", "thu 2" and "T2"
+/// all read as the same day.
+fn fold_ascii(text: &str) -> String {
+    text.to_lowercase()
         .chars()
-        .filter(|c| c.is_ascii_alphabetic())
-        .collect::<String>()
-        .to_ascii_lowercase();
-    let three: String = key.chars().take(3).collect();
-    match three.as_str() {
-        "mon" => Some("Mon".into()),
-        "tue" => Some("Tue".into()),
-        "wed" => Some("Wed".into()),
-        "thu" => Some("Thu".into()),
-        "fri" => Some("Fri".into()),
-        "sat" => Some("Sat".into()),
-        "sun" => Some("Sun".into()),
-        _ => None,
+        .map(|c| match c {
+            'à' | 'á' | 'ạ' | 'ả' | 'ã' | 'â' | 'ầ' | 'ấ' | 'ậ' | 'ẩ' | 'ẫ' | 'ă' | 'ằ' | 'ắ'
+            | 'ặ' | 'ẳ' | 'ẵ' => 'a',
+            'è' | 'é' | 'ẹ' | 'ẻ' | 'ẽ' | 'ê' | 'ề' | 'ế' | 'ệ' | 'ể' | 'ễ' => 'e',
+            'ì' | 'í' | 'ị' | 'ỉ' | 'ĩ' => 'i',
+            'ò' | 'ó' | 'ọ' | 'ỏ' | 'õ' | 'ô' | 'ồ' | 'ố' | 'ộ' | 'ổ' | 'ỗ' | 'ơ' | 'ờ' | 'ớ'
+            | 'ợ' | 'ở' | 'ỡ' => 'o',
+            'ù' | 'ú' | 'ụ' | 'ủ' | 'ũ' | 'ư' | 'ừ' | 'ứ' | 'ự' | 'ử' | 'ữ' => 'u',
+            'ỳ' | 'ý' | 'ỵ' | 'ỷ' | 'ỹ' => 'y',
+            'đ' => 'd',
+            other => other,
+        })
+        .collect()
+}
+
+fn day_of(value: &str) -> Option<String> {
+    let key: String = fold_ascii(value)
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .collect();
+    if key.is_empty() {
+        return None;
+    }
+    let day = match key.as_str() {
+        "mon" | "monday" => "Mon",
+        "tue" | "tuesday" => "Tue",
+        "wed" | "wednesday" => "Wed",
+        "thu" | "thursday" => "Thu",
+        "fri" | "friday" => "Fri",
+        "sat" | "saturday" => "Sat",
+        "sun" | "sunday" | "cn" | "chunhat" => "Sun",
+        /* Vietnamese schools write Thứ 2 … Thứ 7 and Chủ nhật. */
+        "t2" | "thu2" | "thuhai" | "2" => "Mon",
+        "t3" | "thu3" | "thuba" | "3" => "Tue",
+        "t4" | "thu4" | "thutu" | "4" => "Wed",
+        "t5" | "thu5" | "thunam" | "5" => "Thu",
+        "t6" | "thu6" | "thusau" | "6" => "Fri",
+        "t7" | "thu7" | "thubay" | "7" => "Sat",
+        "t8" | "thu8" | "chunhat" | "8" => "Sun",
+        _ => {
+            /* Only a bare three-letter day ("Mon", "thu") falls back here.
+               A longer key that merely starts like one is a label, not a day:
+               the diagonal header cell "Thứ
+               Tiết" folds to "thutiet" and must not become a Thu column. */
+            if key.chars().count() != 3 {
+                return None;
+            }
+            let three: String = key.chars().take(3).collect();
+            match three.as_str() {
+                "mon" => "Mon",
+                "tue" => "Tue",
+                "wed" => "Wed",
+                "thu" => "Thu",
+                "fri" => "Fri",
+                "sat" => "Sat",
+                "sun" => "Sun",
+                _ => return None,
+            }
+        }
+    };
+    Some(day.into())
+}
+
+/// A leading cell that numbers the row: "2", "Tiết 2", "Period 2". Kept as
+/// written, so the morning and the afternoon can both have a Tiết 2.
+fn period_label(value: &str) -> Option<String> {
+    let text = value.trim();
+    if text.is_empty() || text.chars().count() > 24 {
+        return None;
+    }
+    let folded = fold_ascii(text);
+    let digits: String = folded.chars().filter(|c| c.is_ascii_digit()).collect();
+    if digits.is_empty() || digits.len() > 2 {
+        return None;
+    }
+    let number: u32 = digits.parse().ok()?;
+    if !(1..=24).contains(&number) {
+        return None;
+    }
+    let letters: String = folded.chars().filter(|c| c.is_ascii_alphabetic()).collect();
+    if letters.is_empty()
+        || matches!(letters.as_str(), "t" | "tiet" | "period" | "p" | "ca")
+    {
+        Some(text.to_string())
+    } else {
+        None
     }
 }
 
 fn minute_of(value: &str) -> Option<u32> {
+    /* Excel keeps a time as a fraction of the day (0.3125 is 07:30). */
+    if let Ok(fraction) = value.trim().parse::<f64>() {
+        if fraction > 0.0 && fraction < 1.0 {
+            return Some(((fraction * 1440.0).round() as u32) % 1440);
+        }
+    }
     let text = value
         .trim()
         .to_ascii_lowercase()
+        /* Vietnamese sheets also write 16g00 for 16:00 (g for giờ). */
+        .replace('g', ":")
         .replace(['.', 'h', ' '], ":");
     let mut parts = text.split(':').filter(|p| !p.is_empty());
     let hour: u32 = parts.next()?.parse().ok()?;
@@ -431,10 +534,10 @@ pub fn parse_table(text: &str) -> Result<TableImport, String> {
         return Err("That table is too large to read.".into());
     }
     let separator = pick_separator(&body);
-    let grid: Vec<Vec<String>> = body
-        .lines()
+    let grid: Vec<Vec<String>> = table_records(&body)
+        .into_iter()
         .filter(|line| !line.trim().is_empty())
-        .map(|line| split_row(line, separator))
+        .map(|line| split_row(&line, separator))
         .collect();
     if grid.is_empty() {
         return Err("That table has no rows.".into());
@@ -467,41 +570,187 @@ pub fn parse_table(text: &str) -> Result<TableImport, String> {
                 end: clock_text(end),
                 subject,
                 room: room_col.map(get).unwrap_or_default(),
+                label: String::new(),
+                is_break: false,
             });
         }
     } else {
         let header = &grid[0];
-        let mut day_columns: Vec<Option<String>> = header
-            .iter()
-            .enumerate()
-            .map(|(index, cell)| if index == 0 { None } else { day_of(cell) })
-            .collect();
-        day_columns[0] = None;
+        let day_columns: Vec<Option<String>> = header.iter().map(|cell| day_of(cell)).collect();
         let known = day_columns.iter().filter(|d| d.is_some()).count();
         if known == 0 {
             return Err("The first row should list days - Mon, Tue, Wed…".into());
         }
+        /* Cells to the left of the first day hold the time, a row number
+           ("Tiết 2") and a session name ("Sáng"). */
+        let leading = day_columns
+            .iter()
+            .position(|day| day.is_some())
+            .unwrap_or(0);
+
+        /* One pasted line, before the lines around it decide whether a section
+           without a time is a break band. */
+        struct Row {
+            times: Option<(String, String)>,
+            label: String,
+            notes: Vec<String>,
+            cells: Vec<(String, String)>,
+            band: Option<String>,
+        }
+
+        let mut parsed: Vec<Row> = Vec::new();
         for (row_index, line) in grid.iter().enumerate().skip(1) {
-            let Some((start, end)) = time_range(&line[0]) else {
+            if line.iter().all(|cell| clean(cell).is_empty()) {
+                continue;
+            }
+            /* The time can sit in any column before the days: a merged
+               "Thời gian / Tiết" header means its position is not fixed. */
+            let mut time_at: Option<(usize, (String, String))> = None;
+            for (index, cell) in line.iter().enumerate() {
+                if let Some(range) = time_range(&clean(cell)) {
+                    time_at = Some((index, range));
+                    break;
+                }
+            }
+            let head_end = time_at.as_ref().map(|(index, _)| *index).unwrap_or(leading);
+            let mut label = String::new();
+            let mut notes: Vec<String> = Vec::new();
+            for cell in line.iter().take(head_end) {
+                let text = clean(cell);
+                if text.is_empty() {
+                    continue;
+                }
+                if label.is_empty() {
+                    if let Some(found) = period_label(&text) {
+                        label = found;
+                        continue;
+                    }
+                }
+                notes.push(text);
+            }
+            /* The days start right after the time cell, so a header whose
+               leading cells were merged still lines up with the data rows. */
+            let day_start = time_at.as_ref().map(|(index, _)| index + 1).unwrap_or(0);
+            let day_names: Vec<&String> = day_columns.iter().flatten().collect();
+            let mut cells: Vec<(String, String)> = Vec::new();
+            for (offset, day) in day_names.iter().enumerate() {
+                let index = if time_at.is_some() {
+                    day_start + offset
+                } else {
+                    /* A section row has no time to anchor on; use the header. */
+                    match day_columns.iter().position(|column| column.as_deref() == Some(day.as_str())) {
+                        Some(found) => found,
+                        None => continue,
+                    }
+                };
+                let Some(value) = line.get(index) else { continue };
+                let text = clean(value);
+                if !text.is_empty() {
+                    cells.push(((*day).clone(), text));
+                }
+            }
+            let times = time_at.map(|(_, range)| range);
+            if times.is_none() && notes.is_empty() {
+                /* A row with no time is a section heading ("Ra chơi",
+                   "BUỔI CHIỀU"); its text can sit in any leading cell. */
+                if let Some(text) = line
+                    .iter()
+                    .map(|cell| clean(cell))
+                    .find(|text| !text.is_empty())
+                {
+                    notes.push(text);
+                }
+            }
+            if times.is_none() && notes.is_empty() {
                 return Err(format!(
                     "Row {}: the first cell should hold a time like 07:30-08:15.",
                     row_index + 1
                 ));
+            }
+            parsed.push(Row {
+                times,
+                label,
+                notes,
+                cells,
+                band: None,
+            });
+        }
+
+        /* A sheet that numbers its rows lets a band be recognised by the empty
+           number column ("Truy bài đầu giờ", "Ra chơi"). A row whose subject is
+           written once across the days is a band too. */
+        let numbered = parsed
+            .iter()
+            .any(|row| row.times.is_some() && !row.label.is_empty());
+        for row in parsed.iter_mut() {
+            if row.times.is_none() {
+                continue;
+            }
+            let uniform = row.cells.len() > 1
+                && row.cells.iter().all(|(_, value)| *value == row.cells[0].1);
+            row.band = if row.cells.is_empty() {
+                row.notes.first().cloned()
+            } else if uniform {
+                Some(row.cells[0].1.clone())
+            } else if numbered && row.label.is_empty() && row.cells.len() == 1 {
+                Some(row.cells[0].1.clone())
+            } else {
+                None
             };
-            for (index, day) in day_columns.iter().enumerate() {
-                let Some(day) = day else { continue };
-                let Some(subject) = line.get(index).map(|v| clean(v)) else {
-                    continue;
-                };
-                if subject.is_empty() {
-                    continue;
+        }
+
+        /* A section with no time of its own ("BUỔI CHIỀU") takes the gap its
+           neighbours leave, so it still reads as a band in the grid. */
+        for index in 0..parsed.len() {
+            if parsed[index].times.is_some() {
+                continue;
+            }
+            let text = parsed[index]
+                .notes
+                .first()
+                .cloned()
+                .or_else(|| parsed[index].cells.first().map(|cell| cell.1.clone()));
+            let Some(text) = text else { continue };
+            let before = parsed[..index]
+                .iter()
+                .rev()
+                .find_map(|row| row.times.as_ref().map(|time| time.1.clone()));
+            let after = parsed[index + 1..]
+                .iter()
+                .find_map(|row| row.times.as_ref().map(|time| time.0.clone()));
+            if let (Some(before), Some(after)) = (before, after) {
+                if minute_of(&after) > minute_of(&before) {
+                    parsed[index].times = Some((before, after));
+                    parsed[index].band = Some(text);
                 }
+            }
+        }
+
+        for row in parsed {
+            let Some((start, end)) = row.times else {
+                continue;
+            };
+            if let Some(label) = row.band {
                 rows.push(crate::board::ImportRow {
-                    day: day.clone(),
+                    day: crate::board::DAY_KEYS[0].to_string(),
+                    start,
+                    end,
+                    subject: String::new(),
+                    room: String::new(),
+                    label,
+                    is_break: true,
+                });
+                continue;
+            }
+            for (day, subject) in row.cells {
+                rows.push(crate::board::ImportRow {
+                    day,
                     start: start.clone(),
                     end: end.clone(),
                     subject,
                     room: String::new(),
+                    label: row.label.clone(),
+                    is_break: false,
                 });
             }
         }
@@ -515,6 +764,7 @@ pub fn parse_table(text: &str) -> Result<TableImport, String> {
     }
     let days = rows
         .iter()
+        .filter(|row| !row.is_break)
         .map(|row| row.day.clone())
         .collect::<std::collections::BTreeSet<_>>()
         .len();
@@ -525,6 +775,7 @@ pub fn parse_table(text: &str) -> Result<TableImport, String> {
         .len();
     let subjects = rows
         .iter()
+        .filter(|row| !row.subject.is_empty())
         .map(|row| row.subject.to_lowercase())
         .collect::<std::collections::BTreeSet<_>>()
         .len();
@@ -700,6 +951,36 @@ mod tests {
     }
 
     #[test]
+    fn a_two_session_school_table_keeps_bands_and_repeated_numbers() {
+        let text = "T.A\tThời gian Tiết\tThứ 2\tThứ 3\tThứ 4\n\
+Sáng\t\t7h30-7h45\tTruy bài đầu giờ\t\t\n\
+\t2\t7h50-8h35\tĐ\tN\tN.V\n\
+\t\tRa chơi:\t\t\t\n\
+\t3\t9h05-9h50\tTH\tTN2\tN.V\n\
+Chiều\t\t\t\t\t\n\
+\t2\t13h05-13h50\tT\tĐP\tCD";
+        let parsed = parse_table(text).expect("the school table parses");
+        assert_eq!(parsed.days, 3);
+
+        let bands: Vec<_> = parsed.rows.iter().filter(|row| row.is_break).collect();
+        assert_eq!(bands.len(), 3, "bands: {bands:?}");
+        assert!(bands.iter().any(|row| row.label == "Truy bài đầu giờ"));
+        assert!(bands
+            .iter()
+            .any(|row| row.label == "Ra chơi:" && row.start == "08:35" && row.end == "09:05"));
+        assert!(bands
+            .iter()
+            .any(|row| row.label == "Chiều" && row.start == "09:50" && row.end == "13:05"));
+
+        let lessons: Vec<_> = parsed.rows.iter().filter(|row| !row.is_break).collect();
+        assert_eq!(lessons.len(), 9);
+        assert!(lessons.iter().all(|row| ["2", "3"].contains(&row.label.as_str())));
+        assert!(lessons
+            .iter()
+            .any(|row| row.day == "Mon" && row.subject == "Đ" && row.label == "2"));
+    }
+
+    #[test]
     fn a_table_that_makes_no_sense_says_so() {
         assert!(parse_table("").is_err());
         assert!(parse_table("hello world").is_err());
@@ -720,6 +1001,7 @@ mod tests {
                     time: "16:00".into(),
                     notes: "pages 80-96".into(),
                     priority: None,
+                    repeat: None,
                 },
                 "2026-11-11",
             )
@@ -804,6 +1086,7 @@ mod tests {
             time: String::new(),
             notes: String::new(),
             priority: None,
+            repeat: None,
             done: false,
         });
         let tasks = tasks_csv(&board, ',');
@@ -811,5 +1094,64 @@ mod tests {
         let timetable = timetable_csv(&board, ',');
         assert!(timetable.contains("Mon,09:30,10:15,Math,B12"));
         assert_eq!(timetable.lines().count(), 2);
+    }
+
+    /// The Vietnamese school sheet from the request: days across the top, a
+    /// Tiết number and a Thời gian column, morning and afternoon both numbered
+    /// from 2, bands ("Truy bài đầu giờ", "Ra chơi:", "BUỔI CHIỀU"), a diagonal
+    /// header cell quoted across a line break, and the last row written 16g00.
+    #[test]
+    fn the_vietnamese_school_grid_imports_with_bands_and_the_afternoon() {
+        let text = concat!(
+            "T.A\t\"Thứ\nTiết\"\tThời gian\tThứ 2\tThứ 3\tThứ 4\tThứ 5\tThứ 6\n",
+            "\t\t7h30-7h45\tTruy bài đầu giờ\t\t\t\t\n",
+            "Sáng\t2\t7h50-8h35\tĐ\tN\tN.V\tKL\tKS\n",
+            "\t\t\tRa chơi:\t\t\t\t\n",
+            "\t3\t9h05-9h50\tTH\tTN2\tN.V\tKS\tS\n",
+            "\t4\t9h55-10h40\tTD\tN.V\tTD\tĐ\tN.V\n",
+            "\t5\t10h45-11h30\t\t\t\t\tKH\n",
+            "\t\tBUỔI CHIỀU\t\t\t\t\t\n",
+            "Chiều\t2\t13h05-13h50\tT\tDP\tCD\tT.A\t\n",
+            "\t3\t14h20-15h05\tTA\tCN\tT\t\tTN3\n",
+            "\t4\t15h10-15h55\tMT\tT.A\tT\tCN\t\n",
+            "\t5\t16g00-16h45\tTN1\t\t\tT\t",
+        );
+        let import = parse_table(text).expect("the school grid should import");
+        let find = |day: &str, start: &str| -> Vec<&crate::board::ImportRow> {
+            import
+                .rows
+                .iter()
+                .filter(|row| row.day == day && row.start == start)
+                .collect()
+        };
+
+        /* Every morning period landed on its five days. */
+        assert_eq!(find("Mon", "07:50").len(), 1);
+        assert_eq!(find("Fri", "07:50").first().unwrap().subject, "KS");
+        assert_eq!(find("Wed", "09:55").first().unwrap().subject, "TD");
+
+        /* The Friday-only period keeps its single lesson and is not a band. */
+        assert_eq!(find("Fri", "10:45").first().unwrap().subject, "KH");
+
+        /* The afternoon keeps its own Tiết 2-5 rows, Friday 13:05 empty. */
+        assert_eq!(find("Thu", "13:05").first().unwrap().subject, "T.A");
+        assert!(find("Fri", "13:05").is_empty());
+        assert_eq!(find("Fri", "14:20").first().unwrap().subject, "TN3");
+
+        /* The 16g00 row parses: last period on Mon and Thu. */
+        assert_eq!(find("Mon", "16:00").first().unwrap().subject, "TN1");
+        assert_eq!(find("Thu", "16:00").first().unwrap().subject, "T");
+
+        /* The three bands came through as breaks. */
+        let bands: Vec<&crate::board::ImportRow> = import
+            .rows
+            .iter()
+            .filter(|row| row.is_break)
+            .collect();
+        let names: Vec<&str> = bands.iter().map(|row| row.label.as_str()).collect();
+        assert_eq!(
+            names,
+            vec!["Truy bài đầu giờ", "Ra chơi:", "BUỔI CHIỀU"]
+        );
     }
 }

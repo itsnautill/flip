@@ -36,8 +36,8 @@ html[data-m3="on"] body > * {
   z-index: 1;
 }
 
-/* The setup wizard and the toast are fixed layers of their own, so the rule
-   above must not turn them into rows in the page flow: the wizard used to open
+/* Sheets and the toast are fixed layers of their own, so the rule
+   above must not turn them into rows in the page flow: a sheet used to open
    at the bottom of the window instead of over it. */
 html[data-m3="on"] body > .overlay {
   position: fixed;
@@ -75,6 +75,22 @@ html[data-m3="on"] body > #tooltip {
 html[data-m3="on"] body > .date-pop {
   position: fixed;
   z-index: 300;
+}
+
+/* Same for the streak popover: it is placed next to the header chip in
+   viewport coordinates, not in the page flow. */
+html[data-m3="on"] body > .streak-pop {
+  position: fixed;
+  z-index: 300;
+}
+
+/* The guided tour is one fixed spotlight over the whole window. In the page
+   flow it slid under every modal and sheet, so the moment the tour asked the
+   user to open something, its bubble and hole disappeared beneath it. */
+html[data-m3="on"] body > .tour-root {
+  position: fixed;
+  inset: 0;
+  z-index: 380;
 }
 
 html[data-m3="on"] * {

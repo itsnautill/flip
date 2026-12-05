@@ -27,6 +27,8 @@
   /* What a click on an empty cell should do right now: paint, or paste a copy. */
   var brushSubject = null;
   var copySource = null;
+  /* Set while the task form is asking "which subject?" on the grid itself. */
+  var subjectPick = null;
   var drag = null;
 
   var DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -323,10 +325,16 @@
   function render(view) {
     if (!view || !grid) return;
     lastView = view;
-    /* Rebuilding the grid collapses it for a moment, and a scroller with no
-       height snaps back to the top. Keep the place the user was painting in. */
-    var scroller = document.querySelector(".tt-scroll");
-    var keepScroll = scroller ? scroller.scrollTop : 0;
+    /* Rebuilding the grid collapses it for a moment, and every scroll box
+       above it snaps back to the top. .tt-scroll is only one of them: the view
+       itself scrolls on a short window, so read the whole chain before the
+       rebuild and put each one back at the end. */
+    var keepScroll = [];
+    for (var box = grid.parentElement; box && box !== document.body; box = box.parentElement) {
+      if (box.scrollTop || box.scrollLeft) {
+        keepScroll.push({ node: box, top: box.scrollTop, left: box.scrollLeft });
+      }
+    }
     /* Read once: the setup card, the brush strip and every handler below use
        this same value, so nothing has to be re-rendered afterwards. */
     locked = Boolean(view.locked);
@@ -345,6 +353,7 @@
       Board.clear(grid);
       renderSetup(view);
       renderBrush(view);
+      restoreScroll(keepScroll);
       return;
     }
 
@@ -428,9 +437,17 @@
     grid.appendChild(addColumnCell());
     grid.appendChild(addRowCell(days.length));
 
-    if (scroller && keepScroll) scroller.scrollTop = keepScroll;
+    restoreScroll(keepScroll);
     renderSetup(view);
     renderBrush(view);
+  }
+
+  /** Puts each scroll box back where the user left it before the rebuild. */
+  function restoreScroll(spots) {
+    spots.forEach(function (spot) {
+      spot.node.scrollTop = spot.top;
+      spot.node.scrollLeft = spot.left;
+    });
   }
 
   /* ---------------------------------------------------------- lock / unlock */
@@ -759,13 +776,19 @@
   function renderBrush(view) {
     if (!brush) return;
     var t = window.I18n ? window.I18n.t : function (text) { return text; };
-    if (locked) {
+    /* While picking a subject for a task the strip reads as a palette of
+       answers, not as a paint tool — so it shows even on a locked grid, and
+       every subject is offered, class or no class. */
+    if (locked && !subjectPick) {
       brush.hidden = true;
       return;
     }
-    var subjects = (view.subjects || []).filter(function (subject) {
-      return subject.inTimetable || subject.pinned;
-    });
+    var everySubject = view.subjects || [];
+    var subjects = subjectPick
+      ? everySubject
+      : everySubject.filter(function (subject) {
+          return subject.inTimetable || subject.pinned;
+        });
     if (!subjects.length) {
       brush.hidden = true;
       brushSubject = null;
@@ -773,33 +796,37 @@
     }
     brush.hidden = false;
     Board.clear(brush);
-    brush.appendChild(Board.el("span", "brush-label", "Paint"));
+    if (subjectPick) {
+      brush.appendChild(Board.el("span", "brush-label", "All subjects"));
+    } else {
+      brush.appendChild(Board.el("span", "brush-label", "Paint"));
 
-    /* One pin for the whole strip: while it is on, clearing cells down to an
-       empty week leaves the palette in place. Off, Reset starts from nothing. */
-    var pinnedAll = subjects.every(function (subject) {
-      return subject.pinned;
-    });
-    /* The window pin from the header, edge to edge: same icon, same pressed
-       fill, so the two pins read as one control. */
-    var pin = Board.el("button", "icon-btn brush-pin");
-    pin.type = "button";
-    pin.setAttribute("aria-pressed", String(pinnedAll));
-    pin.title = t(pinnedAll ? "Unpin subjects" : "Keep subjects in the Paint strip");
-    pin.setAttribute("aria-label", pin.title);
-    pin.innerHTML =
-      '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-      '<path d="M9 4h6M10 4v6l-2.2 3.2a1 1 0 0 0 .82 1.6h6.76a1 1 0 0 0 .82-1.6L14 10V4M12 15v5"></path></svg>';
-    pin.addEventListener("click", function () {
-      Board.action({
-        kind: "pinSubjects",
-        ids: subjects.map(function (subject) {
-          return subject.id;
-        }),
-        pinned: !pinnedAll,
+      /* One pin for the whole strip: while it is on, clearing cells down to an
+         empty week leaves the palette in place. Off, Reset starts from nothing. */
+      var pinnedAll = subjects.every(function (subject) {
+        return subject.pinned;
       });
-    });
-    brush.appendChild(pin);
+      /* The window pin from the header, edge to edge: same icon, same pressed
+         fill, so the two pins read as one control. */
+      var pin = Board.el("button", "icon-btn brush-pin");
+      pin.type = "button";
+      pin.setAttribute("aria-pressed", String(pinnedAll));
+      pin.title = t(pinnedAll ? "Unpin subjects" : "Keep subjects in the Paint strip");
+      pin.setAttribute("aria-label", pin.title);
+      pin.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        '<path d="M9 4h6M10 4v6l-2.2 3.2a1 1 0 0 0 .82 1.6h6.76a1 1 0 0 0 .82-1.6L14 10V4M12 15v5"></path></svg>';
+      pin.addEventListener("click", function () {
+        Board.action({
+          kind: "pinSubjects",
+          ids: subjects.map(function (subject) {
+            return subject.id;
+          }),
+          pinned: !pinnedAll,
+        });
+      });
+      brush.appendChild(pin);
+    }
 
     subjects.forEach(function (subject) {
       var colour = colourOf(subject.hue);
@@ -812,6 +839,10 @@
       chip.textContent = subject.name;
       chip.setAttribute("aria-pressed", String(brushSubject === subject.id));
       chip.addEventListener("click", function () {
+        if (subjectPick) {
+          endSubjectPick(subject.id);
+          return;
+        }
         brushSubject = brushSubject === subject.id ? null : subject.id;
         copySource = null;
         renderBrush(Board.view() || view);
@@ -924,6 +955,10 @@
     cell.removeAttribute("title");
 
     cell.addEventListener("click", function () {
+      if (subjectPick) {
+        endSubjectPick(cellView.subjectId);
+        return;
+      }
       if (brushSubject || copySource) {
         pickEmptyCell(day.key, period.id);
         return;
@@ -950,6 +985,10 @@
 
   /* A click on an empty cell: paint, paste, or open the add sheet. */
   function pickEmptyCell(day, periodId) {
+    if (subjectPick) {
+      Board.toast("That box is empty");
+      return;
+    }
     if (locked) {
       lockedNotice();
       return;
@@ -1226,6 +1265,10 @@
   /* ------------------------------------------------------------- card menu */
 
   function openCardMenu(anchor, day, periodId, cell) {
+    if (subjectPick) {
+      if (cell && cell.subjectId) endSubjectPick(cell.subjectId);
+      return;
+    }
     if (locked) return;
     var items = [
       { label: "Edit", run: function () { openCellEditor(day, periodId, cell); } },
@@ -1334,9 +1377,13 @@
       if (target && moving) dropInto(target, moving);
     });
     cell.addEventListener("pointercancel", function () {
+      /* A native mouse drag cancels its pointer the moment it starts, so only
+         a lifted touch owns `drag` here - clearing it for the mouse would
+         leave every drop target ignoring the dragover. */
+      var wasLifted = lifted;
       endPress();
       clearDropMarks();
-      drag = null;
+      if (wasLifted) drag = null;
     });
   }
 
@@ -1686,13 +1733,15 @@
         parsed.days + " days, " + parsed.periods + " periods, " + parsed.subjects + " subjects"
       )
     );
-    var rows = parsed.rows || [];
+    var rows = (parsed.rows || []).filter(function (row) {
+      return !row.isBreak;
+    });
     var names = rows
       .map(function (row) {
         return row.subject;
       })
       .filter(function (name, index, all) {
-        return all.indexOf(name) === index;
+        return name && all.indexOf(name) === index;
       });
     body.appendChild(Board.el("div", "import-names", names.slice(0, 12).join(", ") + (names.length > 12 ? "…" : "")));
 
@@ -1885,37 +1934,25 @@
         return window.Xlsx.readSheetRows(buffer);
       })
       .then(function (rows) {
-        var parsed = lessonsFromRows(rows);
-        if (parsed.error) throw new Error(parsed.error);
+        /* The same reader the paste box uses: a school sheet is usually a grid
+           with days across the top, a time column and section rows, not a
+           Day/Start/End list. Joining the cells back into text keeps one
+           parser for both ways in. */
+        var text = rows
+          .map(function (row) {
+            return (row || [])
+              .map(function (value) {
+                return value === null || value === undefined ? "" : String(value);
+              })
+              .join("\t");
+          })
+          .join("\n");
+        return window.__TAURI__.core.invoke("read_timetable_table", { text: text });
+      })
+      .then(function (parsed) {
         var view = Board.view() || {};
         var hasData = (view.days || []).length > 0 || Object.keys(view.cells || {}).length > 0;
-        showPreview(
-          {
-            rows: parsed.lessons,
-            days: parsed.lessons
-              .map(function (row) {
-                return row.day;
-              })
-              .filter(function (day, index, all) {
-                return all.indexOf(day) === index;
-              }).length,
-            periods: parsed.lessons
-              .map(function (row) {
-                return row.start + row.end;
-              })
-              .filter(function (slot, index, all) {
-                return all.indexOf(slot) === index;
-              }).length,
-            subjects: parsed.lessons
-              .map(function (row) {
-                return row.subject.toLowerCase();
-              })
-              .filter(function (name, index, all) {
-                return all.indexOf(name) === index;
-              }).length,
-          },
-          hasData
-        );
+        showPreview(parsed, hasData);
       })
       .catch(function (err) {
         Board.toast(messageOf(err));
@@ -1983,8 +2020,49 @@
     });
   }
 
+  /* ------------------------------------------- picking a subject from the grid */
+
+  /* The task form steps aside and asks the timetable directly: click the
+     class this task is for. A subject without a class on the grid answers
+     through its brush chip instead. */
+  function beginSubjectPick(onPick, onDone) {
+    if (subjectPick) endSubjectPick(null);
+    subjectPick = { onPick: onPick, onDone: onDone };
+    subjectPick.onKey = function (event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        endSubjectPick(null);
+      }
+    };
+    /* Window capture runs before Board.modal's own document-level Escape
+       handler, which would otherwise close the whole task form. */
+    window.addEventListener("keydown", subjectPick.onKey, true);
+    if (grid) grid.classList.add("picking");
+    renderBrush(Board.view() || lastView);
+    Board.toast("Click the class this task is for", {
+      actionLabel: "Cancel",
+      onAction: function () {
+        endSubjectPick(null);
+      },
+      duration: 10000,
+    });
+  }
+
+  function endSubjectPick(pickedId) {
+    if (!subjectPick) return;
+    var pick = subjectPick;
+    subjectPick = null;
+    window.removeEventListener("keydown", pick.onKey, true);
+    if (grid) grid.classList.remove("picking");
+    renderBrush(Board.view() || lastView);
+    if (pickedId && pick.onPick) pick.onPick(pickedId);
+    if (pick.onDone) pick.onDone();
+  }
+
   window.Timetable = {
     init: init,
     lessonsFromRows: lessonsFromRows,
+    beginSubjectPick: beginSubjectPick,
   };
 })();

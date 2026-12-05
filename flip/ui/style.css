@@ -4512,29 +4512,8 @@ input[type="checkbox"]:checked:hover,
   margin: 0;
 }
 
-/* --------------------------------------------------------- setup (wizard) */
-
-.setup {
-  width: min(560px, 92vw);
-}
-
-.setup-body {
-  padding: 26px 26px 10px;
-}
-
-.setup-step {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.setup-kicker {
-  margin: 0;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-text);
-}
+/* The timetable's build-your-timetable card styles; the tour reuses the
+   setup-step-in animation further down. */
 
 .setup-title {
   margin: 0;
@@ -4542,27 +4521,84 @@ input[type="checkbox"]:checked:hover,
   letter-spacing: -0.3px;
 }
 
-.setup-control {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-top: 8px;
+/* --------------------------------------------------------- the guided tour */
+
+.tour-root {
+  position: fixed;
+  inset: 0;
+  z-index: 380;
+  /* The tour watches the real app; it never stands between the user and it. */
+  pointer-events: none;
 }
 
-.setup-label {
+.tour-hole {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+  transition:
+    left 0.28s cubic-bezier(0.2, 0.75, 0.25, 1),
+    top 0.28s cubic-bezier(0.2, 0.75, 0.25, 1),
+    width 0.28s cubic-bezier(0.2, 0.75, 0.25, 1),
+    height 0.28s cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.tour-hole::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 2px solid var(--accent);
+  border-radius: 18px;
+  animation: tour-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes tour-pulse {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.tour-bubble {
+  position: fixed;
+  width: min(340px, calc(100vw - 24px));
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 14px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.tour-bubble.enter {
+  animation: setup-step-in 0.25s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.tour-kicker {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+.tour-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
   color: var(--ink-soft);
 }
 
-.setup-foot {
+.tour-foot {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  justify-content: flex-end;
-  padding: 0 26px 22px;
-}
-
-.setup-body.enter .setup-step {
-  animation: setup-step-in 0.3s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  margin-top: 2px;
 }
 
 @keyframes setup-step-in {
@@ -4626,9 +4662,17 @@ input[type="checkbox"]:checked:hover,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .setup-body.enter .setup-step,
   .stagger .tt-cell,
   .day-col.drop {
+    animation: none;
+  }
+
+  .tour-hole {
+    transition: none;
+  }
+
+  .tour-hole::after,
+  .tour-bubble.enter {
     animation: none;
   }
 

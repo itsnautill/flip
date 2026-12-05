@@ -23,6 +23,12 @@ pub const PORT: u16 = 47821;
 /// The port the pairing code is looked up on.
 const FIND_PORT: u16 = 47822;
 
+/// Set once the inbound listeners hold their ports. Binding 0.0.0.0 is what
+/// makes Windows raise its private/public network firewall prompt, so the
+/// listeners only come up when a peer is already paired or when the user
+/// presses Sync now — never just because the app launched.
+static LISTENERS_STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// A board is a few kilobytes; this only stops a runaway request.
 const MAX_BODY: usize = 4 * 1024 * 1024;
 const MAX_HEAD: usize = 64 * 1024;
@@ -129,6 +135,19 @@ pub fn device_name() -> String {
 }
 
 /* -------------------------------------------------------------------- host */
+
+/// Brings the inbound listeners up, once per process. Called at launch only
+/// when a peer is already paired, and on demand from the Sync now button and
+/// pairing: binding 0.0.0.0 at launch is what raised the Windows firewall
+/// prompt, and a device that never syncs should never see it.
+pub fn start_listeners(app: AppHandle, core: SharedCore) {
+    use std::sync::atomic::Ordering;
+    if LISTENERS_STARTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    spawn(app, core.clone());
+    spawn_finder(core);
+}
 
 /// Starts the board endpoint. Called on every platform, so either device can
 /// host a sync; a busy port only means another copy of Flip already holds it.

@@ -32,7 +32,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8], label: &str) {
 
 use tauri::Manager;
 
-use state::{Core, Mode, SharedCore};
+use state::{lock, Core, Mode, SharedCore};
 
 /// Flip keeps its files in one stable, user-visible folder, so they survive
 /// reinstall and never move when the app identifier changes. Only the Windows
@@ -271,9 +271,11 @@ pub fn run() {
             ticker::spawn(app.handle().clone());
             /* Both devices host the same small endpoint, answer the same
             code lookup and watch the other, so a sync works whichever way
-            round the two were set up. */
-            sync::spawn(app.handle().clone(), Arc::clone(&shared));
-            sync::spawn_finder(Arc::clone(&shared));
+            round the two were set up. The listeners never come up at launch:
+            binding 0.0.0.0 is what raises the Windows firewall prompt, and
+            the user asked for that prompt only when they press Sync now (or
+            pair). The background watcher stays outbound-only, so it still
+            works as soon as either side has brought its listeners up. */
             sync::watch(app.handle().clone(), Arc::clone(&shared));
             Ok(())
         })
@@ -331,6 +333,7 @@ pub fn run() {
             commands::set_discord,
             commands::sync_info,
             commands::set_pair_code,
+            commands::sync_start,
             commands::sync_now,
             update::download_update,
             update::install_update

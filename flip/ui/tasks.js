@@ -371,6 +371,18 @@
       }
     }
     if (task.time) meta.appendChild(Board.el("span", "pill", task.time));
+    if (task.repeat) {
+      var repeatPill = Board.el("span", "pill repeat");
+      repeatPill.appendChild(Board.el("span", "", "↻"));
+      repeatPill.appendChild(
+        Board.el(
+          "span",
+          "",
+          task.repeat.charAt(0).toUpperCase() + task.repeat.slice(1)
+        )
+      );
+      meta.appendChild(repeatPill);
+    }
     /* Only due dates that need attention (today, tomorrow, overdue) earn a
        badge; anything further out stays in the editor. */
     if (task.due && !task.done) {
@@ -573,6 +585,7 @@
       time: "",
       notes: "",
       priority: null,
+      repeat: null,
     };
 
     var body = Board.el("div", "form-grid");
@@ -587,21 +600,60 @@
     titleInput.value = data.title || "";
     titleField.appendChild(titleInput);
 
-    var subjectField = Board.el("label", "field");
+    /* The subject is not named in a dropdown: the form steps aside and the
+       timetable itself answers, by clicking the class the task belongs to. */
+    var subjectField = Board.el("div", "field");
     subjectField.appendChild(Board.el("span", "", "Subject"));
-    var subjectSelect = document.createElement("select");
-    var none = document.createElement("option");
-    none.value = "";
-    none.textContent = "None";
-    subjectSelect.appendChild(none);
-    view.subjects.forEach(function (subject) {
-      var option = document.createElement("option");
-      option.value = subject.id;
-      option.textContent = subject.name + (subject.inTimetable ? "" : " (no class)");
-      subjectSelect.appendChild(option);
+    var subjectRow = Board.el("div", "form-row subject-row");
+    var subjectId = data.subjectId || null;
+    var subjectPickBtn = Board.el("button", "subject-pick");
+    subjectPickBtn.type = "button";
+    var subjectClear = Board.el("button", "subject-clear", "No subject");
+    subjectClear.type = "button";
+    function paintSubjectPick() {
+      var subject = subjectId ? Board.subject(subjectId) : null;
+      Board.clear(subjectPickBtn);
+      if (subject) {
+        subjectPickBtn.classList.remove("empty");
+        var swatch = Board.el("i", "pick-swatch");
+        swatch.style.setProperty(
+          "--chip-c",
+          window.FlipColor ? window.FlipColor.subjectColorFromHue(subject.hue).mark : "var(--muted)"
+        );
+        subjectPickBtn.appendChild(swatch);
+        subjectPickBtn.appendChild(
+          Board.el("span", "", subject.name + (subject.inTimetable ? "" : " (no class)"))
+        );
+      } else {
+        subjectPickBtn.classList.add("empty");
+        subjectPickBtn.appendChild(Board.el("span", "", "Choose a subject"));
+      }
+      subjectPickBtn.appendChild(Board.el("span", "pick-arrow", "›"));
+      subjectClear.hidden = !subjectId;
+    }
+    subjectPickBtn.addEventListener("click", function () {
+      /* Minimised, not closed: every typed field survives the round-trip. */
+      var overlay = document.querySelector("#modal-root .overlay");
+      if (overlay) overlay.classList.add("minimized");
+      window.Flip.go("timetable");
+      window.Timetable.beginSubjectPick(
+        function (picked) {
+          subjectId = picked;
+          paintSubjectPick();
+        },
+        function () {
+          if (overlay) overlay.classList.remove("minimized");
+        }
+      );
     });
-    subjectSelect.value = data.subjectId || "";
-    subjectField.appendChild(subjectSelect);
+    subjectClear.addEventListener("click", function () {
+      subjectId = null;
+      paintSubjectPick();
+    });
+    subjectRow.appendChild(subjectPickBtn);
+    subjectRow.appendChild(subjectClear);
+    subjectField.appendChild(subjectRow);
+    paintSubjectPick();
 
     var days = Board.el("div", "form-row");
     var dayField = Board.el("label", "field");
@@ -643,8 +695,26 @@
     );
     prioritySelect.value = data.priority || "";
     priorityField.appendChild(prioritySelect);
+
+    /* A repeating task is a habit: finishing it books the next date instead
+       of parking it in the done pile. */
+    var repeatField = Board.el("label", "field");
+    repeatField.appendChild(Board.el("span", "", "Repeats"));
+    var repeatSelect = document.createElement("select");
+    [["", "Never"], ["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"]].forEach(
+      function (pair) {
+        var option = document.createElement("option");
+        option.value = pair[0];
+        option.textContent = pair[1];
+        repeatSelect.appendChild(option);
+      }
+    );
+    repeatSelect.value = data.repeat || "";
+    repeatField.appendChild(repeatSelect);
+
     extras.appendChild(timeField);
     extras.appendChild(priorityField);
+    extras.appendChild(repeatField);
 
     var notesField = Board.el("label", "field");
     notesField.appendChild(Board.el("span", "", "Notes (optional)"));
@@ -669,12 +739,13 @@
         var payload = {
           kind: editing ? "updateTask" : "addTask",
           title: title,
-          subjectId: subjectSelect.value || null,
+          subjectId: subjectId || null,
           date: dayInput.value || null,
           due: dueInput.value || null,
           time: timeInput.value || "",
           notes: notesInput.value,
           priority: prioritySelect.value || null,
+          repeat: repeatSelect.value || null,
         };
         if (editing) payload.id = task.id;
         return Board.action(payload).then(function (ok) {

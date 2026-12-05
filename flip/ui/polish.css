@@ -487,6 +487,262 @@ html[data-theme="flat"] {
   --radius-sm: 12px;
 }
 
+/* ---- Ocean: sea glass in the day, deep water at night. ------------------- */
+
+[data-palette="ocean"][data-theme="light"] {
+  --bg: #EAF3F6;
+  --bg-accent: linear-gradient(180deg, #F5FAFC 0%, #E4F0F4 100%);
+  --panel: #FFFFFF;
+  --panel-2: #EAF3F6;
+  --panel-3: #DCEBEF;
+  --ink: #10222B;
+  --ink-soft: #33505D;
+  --muted: #4E6B77;
+  --line: #D3E4E9;
+  --line-2: #BCD4DB;
+  --accent-soft: #D7EAEF;
+  --danger: #B04A3A;
+  --danger-soft: #FAE7E3;
+  --red: #CC4A38;
+  --focus: #1F6B8C;
+  --card-top-a: #FFFFFF;
+  --card-top-b: #F3FAFC;
+  --card-bottom-a: #F3FAFC;
+  --card-bottom-b: #E9F4F7;
+  --digit: #10222B;
+  --split: rgba(20, 60, 80, .18);
+  --split-hi: rgba(255, 255, 255, .85);
+  --ring: rgba(70, 130, 155, .3);
+  --card-shadow: 0 1px 2px rgba(20, 50, 70, .07), 0 18px 40px rgba(20, 50, 70, .12);
+  --shadow-sm: 0 1px 2px rgba(20, 50, 70, .07);
+  --shadow: 0 2px 6px rgba(20, 50, 70, .06), 0 18px 40px rgba(20, 50, 70, .1);
+  --radius: 18px;
+  --radius-sm: 12px;
+}
+
+[data-palette="ocean"][data-theme="dark"] {
+  --bg: #0C151B;
+  --bg-accent: linear-gradient(180deg, #101D25 0%, #0A1218 100%);
+  --panel: #13202A;
+  --panel-2: #182834;
+  --panel-3: #1F3340;
+  --ink: #E6F1F6;
+  --ink-soft: #C2D6DF;
+  --muted: #8AA6B2;
+  --line: #243B47;
+  --line-2: #35505D;
+  --accent-soft: #1E3441;
+  --danger: #F0837A;
+  --danger-soft: #322126;
+  --red: #FF6B6B;
+  --focus: #6FB5D8;
+  --card-top-a: #16242E;
+  --card-top-b: #111C24;
+  --card-bottom-a: #111C24;
+  --card-bottom-b: #0E1820;
+  --digit: #E6F1F6;
+  --split: rgba(0, 0, 0, .6);
+  --split-hi: rgba(255, 255, 255, .06);
+  --ring: rgba(111, 181, 216, .35);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 18px 40px rgba(0, 0, 0, .55);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow: 0 2px 8px rgba(0, 0, 0, .4), 0 20px 44px rgba(0, 0, 0, .5);
+  --radius: 18px;
+  --radius-sm: 12px;
+}
+
+/* ---- Lavender: soft violet fields, dusk included. ------------------------- */
+
+[data-palette="lavender"][data-theme="light"] {
+  --bg: #F2EFF7;
+  --bg-accent: linear-gradient(180deg, #F8F5FC 0%, #EEE9F5 100%);
+  --panel: #FFFFFF;
+  --panel-2: #F2EFF7;
+  --panel-3: #E8E2F1;
+  --ink: #1D1730;
+  --ink-soft: #453B63;
+  --muted: #5F5479;
+  --line: #E0D9EC;
+  --line-2: #CFC5E2;
+  --accent-soft: #E7DFF3;
+  --danger: #B03A50;
+  --danger-soft: #F9E5EA;
+  --red: #CC4058;
+  --focus: #5E4B9E;
+  --card-top-a: #FFFFFF;
+  --card-top-b: #F7F4FB;
+  --card-bottom-a: #F7F4FB;
+  --card-bottom-b: #F0EAF8;
+  --digit: #1D1730;
+  --split: rgba(50, 35, 90, .16);
+  --split-hi: rgba(255, 255, 255, .85);
+  --ring: rgba(120, 100, 170, .3);
+  --card-shadow: 0 1px 2px rgba(45, 30, 80, .07), 0 18px 40px rgba(45, 30, 80, .12);
+  --shadow-sm: 0 1px 2px rgba(45, 30, 80, .07);
+  --shadow: 0 2px 6px rgba(45, 30, 80, .06), 0 18px 40px rgba(45, 30, 80, .1);
+  --radius: 18px;
+  --radius-sm: 12px;
+}
+
+[data-palette="lavender"][data-theme="dark"] {
+  --bg: #14101F;
+  --bg-accent: linear-gradient(180deg, #191327 0%, #100C19 100%);
+  --panel: #1D1729;
+  --panel-2: #241D33;
+  --panel-3: #2D2540;
+  --ink: #EFEAF8;
+  --ink-soft: #D3CBDF;
+  --muted: #9C92AF;
+  --line: #2E2542;
+  --line-2: #403657;
+  --accent-soft: #2A2140;
+  --danger: #F0837A;
+  --danger-soft: #322126;
+  --red: #FF6B6B;
+  --focus: #A48FE0;
+  --card-top-a: #221A31;
+  --card-top-b: #17121F;
+  --card-bottom-a: #17121F;
+  --card-bottom-b: #130F1B;
+  --digit: #EFEAF8;
+  --split: rgba(0, 0, 0, .6);
+  --split-hi: rgba(255, 255, 255, .06);
+  --ring: rgba(164, 143, 224, .35);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 18px 40px rgba(0, 0, 0, .55);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow: 0 2px 8px rgba(0, 0, 0, .4), 0 20px 44px rgba(0, 0, 0, .5);
+  --radius: 18px;
+  --radius-sm: 12px;
+}
+
+/* ---- Ember: warm coal and late sun. --------------------------------------- */
+
+[data-palette="ember"][data-theme="light"] {
+  --bg: #F7F1E8;
+  --bg-accent: linear-gradient(180deg, #FCF7EF 0%, #F4EBDD 100%);
+  --panel: #FFFDF8;
+  --panel-2: #F7F0E4;
+  --panel-3: #EFE4D2;
+  --ink: #2B2015;
+  --ink-soft: #55432E;
+  --muted: #6C563D;
+  --line: #E9DCC7;
+  --line-2: #DBC7A9;
+  --accent-soft: #F4E5CE;
+  --danger: #A8442F;
+  --danger-soft: #F9E5DD;
+  --red: #C6402C;
+  --focus: #A15C1E;
+  --card-top-a: #FFFCF5;
+  --card-top-b: #FAF3E6;
+  --card-bottom-a: #FAF3E6;
+  --card-bottom-b: #F3E9D8;
+  --digit: #2B2015;
+  --split: rgba(90, 60, 25, .18);
+  --split-hi: rgba(255, 255, 255, .8);
+  --ring: rgba(160, 110, 55, .3);
+  --card-shadow: 0 1px 2px rgba(80, 55, 25, .08), 0 18px 40px rgba(80, 55, 25, .13);
+  --shadow-sm: 0 1px 2px rgba(80, 55, 25, .08);
+  --shadow: 0 2px 6px rgba(80, 55, 25, .07), 0 18px 40px rgba(80, 55, 25, .11);
+  --radius: 16px;
+  --radius-sm: 11px;
+}
+
+[data-palette="ember"][data-theme="dark"] {
+  --bg: #1B140D;
+  --bg-accent: linear-gradient(180deg, #221910 0%, #150F09 100%);
+  --panel: #251C12;
+  --panel-2: #2C2217;
+  --panel-3: #362A1C;
+  --ink: #F6EEE2;
+  --ink-soft: #DCD0BE;
+  --muted: #A7987F;
+  --line: #3A2E1F;
+  --line-2: #4E3E2B;
+  --accent-soft: #33281A;
+  --danger: #F0837A;
+  --danger-soft: #322126;
+  --red: #FF6B6B;
+  --focus: #E0A45C;
+  --card-top-a: #2A2015;
+  --card-top-b: #1E1710;
+  --card-bottom-a: #1E1710;
+  --card-bottom-b: #181209;
+  --digit: #F6EEE2;
+  --split: rgba(0, 0, 0, .6);
+  --split-hi: rgba(255, 255, 255, .06);
+  --ring: rgba(224, 164, 92, .35);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 18px 40px rgba(0, 0, 0, .55);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow: 0 2px 8px rgba(0, 0, 0, .4), 0 20px 44px rgba(0, 0, 0, .5);
+  --radius: 16px;
+  --radius-sm: 11px;
+}
+
+/* ---- Forest: moss and pine in daylight, quiet shade at night. ------------- */
+
+[data-palette="forest"][data-theme="light"] {
+  --bg: #EDF2E9;
+  --bg-accent: linear-gradient(180deg, #F5F9F1 0%, #E8EFE2 100%);
+  --panel: #FFFFFF;
+  --panel-2: #EDF2E9;
+  --panel-3: #E0E9D9;
+  --ink: #17231A;
+  --ink-soft: #3A4E3E;
+  --muted: #536756;
+  --line: #D9E4D2;
+  --line-2: #C3D4BA;
+  --accent-soft: #DFEBD7;
+  --danger: #B04A3A;
+  --danger-soft: #FAE7E3;
+  --red: #CC4A38;
+  --focus: #3E7042;
+  --card-top-a: #FFFFFF;
+  --card-top-b: #F4F9F0;
+  --card-bottom-a: #F4F9F0;
+  --card-bottom-b: #EBF3E5;
+  --digit: #17231A;
+  --split: rgba(30, 60, 35, .16);
+  --split-hi: rgba(255, 255, 255, .82);
+  --ring: rgba(90, 130, 95, .28);
+  --card-shadow: 0 1px 2px rgba(25, 50, 30, .07), 0 18px 40px rgba(25, 50, 30, .12);
+  --shadow-sm: 0 1px 2px rgba(25, 50, 30, .07);
+  --shadow: 0 2px 6px rgba(25, 50, 30, .06), 0 18px 40px rgba(25, 50, 30, .1);
+  --radius: 16px;
+  --radius-sm: 11px;
+}
+
+[data-palette="forest"][data-theme="dark"] {
+  --bg: #0F1510;
+  --bg-accent: linear-gradient(180deg, #131B14 0%, #0C110D 100%);
+  --panel: #161F17;
+  --panel-2: #1C271D;
+  --panel-3: #243125;
+  --ink: #EAF2EA;
+  --ink-soft: #CBDBCC;
+  --muted: #92A694;
+  --line: #253326;
+  --line-2: #364837;
+  --accent-soft: #202D21;
+  --danger: #F0837A;
+  --danger-soft: #322126;
+  --red: #FF6B6B;
+  --focus: #7FBF85;
+  --card-top-a: #1A241B;
+  --card-top-b: #131A14;
+  --card-bottom-a: #131A14;
+  --card-bottom-b: #0F150F;
+  --digit: #EAF2EA;
+  --split: rgba(0, 0, 0, .6);
+  --split-hi: rgba(255, 255, 255, .06);
+  --ring: rgba(127, 191, 133, .35);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 18px 40px rgba(0, 0, 0, .55);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow: 0 2px 8px rgba(0, 0, 0, .4), 0 20px 44px rgba(0, 0, 0, .5);
+  --radius: 18px;
+  --radius-sm: 12px;
+}
+
 /* High contrast needs a heavier focus ring and clearer separators. */
 html[data-theme="light-hc"] #chrome,
 html[data-theme="dark-hc"] #chrome {
@@ -1139,6 +1395,38 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
   --tp-accent-2: #2A3956;
 }
 
+.theme-card[data-theme-preview="ocean"] .theme-preview {
+  --tp-bg: #EAF3F6;
+  --tp-panel: #FFFFFF;
+  --tp-line: #CFE2E8;
+  --tp-accent: #2E7E9E;
+  --tp-accent-2: #D5EAEF;
+}
+
+.theme-card[data-theme-preview="lavender"] .theme-preview {
+  --tp-bg: #F2EFF7;
+  --tp-panel: #FFFFFF;
+  --tp-line: #D8CDE8;
+  --tp-accent: #7A5FB8;
+  --tp-accent-2: #E4DCF2;
+}
+
+.theme-card[data-theme-preview="ember"] .theme-preview {
+  --tp-bg: #F7F1E8;
+  --tp-panel: #FFFDF8;
+  --tp-line: #E0D0B5;
+  --tp-accent: #C07A2E;
+  --tp-accent-2: #F2E2C8;
+}
+
+.theme-card[data-theme-preview="forest"] .theme-preview {
+  --tp-bg: #101812;
+  --tp-panel: #1C281E;
+  --tp-line: #2E3E2F;
+  --tp-accent: #6FAE76;
+  --tp-accent-2: #26352A;
+}
+
 .theme-name {
   display: flex;
   align-items: center;
@@ -1484,101 +1772,6 @@ html[data-motion="snappy"] .toast {
 html[data-motion="snappy"] .toast-progress i {
   animation: toast-countdown linear forwards !important;
   animation-duration: var(--toast-ms, 3200ms) !important;
-}
-
-/* ------------------------------------------------------------------ setup */
-
-/* The wizard is a fixed card: the step scrolls inside it and the buttons stay
-   pinned to the bottom edge, so a tall step (three theme cards, the accent row)
-   can never push Back and Continue out of the panel. */
-.setup-overlay .modal.setup {
-  width: min(680px, 92vw);
-  max-width: min(680px, 92vw);
-  max-height: min(92vh, 720px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.setup-overlay .modal.setup .setup-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 26px 26px 6px;
-}
-
-.setup-overlay .modal.setup .setup-foot {
-  flex: 0 0 auto;
-  gap: 8px;
-  justify-content: flex-end;
-  margin: 0;
-  padding: 14px 26px 18px;
-  border-top: 1px solid var(--line);
-}
-
-/* A label sits above its control, and both start on the same left edge as the
-   title and the theme cards. */
-.setup-step .setup-control {
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.setup-step .theme-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 6px 0 2px;
-}
-
-.setup-step .theme-card {
-  min-width: 0;
-}
-
-.setup-step .theme-preview {
-  overflow: hidden;
-}
-
-.setup-step .accent-swatches {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-}
-
-@media (max-width: 620px) {
-  .setup-step .theme-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.setup-step .setup-kicker {
-  margin-bottom: 6px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
-.setup-step .setup-title {
-  margin-bottom: 6px;
-  font-size: 25px;
-  letter-spacing: -.02em;
-}
-
-.setup-control {
-  margin-top: 18px;
-}
-
-.setup-label {
-  display: block;
-  margin-bottom: 7px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
 }
 
 /* ------------------------------------------------------------------- small */
@@ -3018,14 +3211,51 @@ input[type="tel"]:focus-visible {
   padding-top: 8px;
 }
 
+/* The "More (room, colour)" disclosure: a control, not a caption. The chevron
+   flips as it opens and the row lights on hover, so it reads as clickable. */
 .more-fields summary {
   min-height: 36px;
   display: flex;
   align-items: center;
-  color: var(--ink-soft);
+  gap: 8px;
+  padding: 0 10px;
+  margin: 0 -10px;
+  border-radius: 10px;
+  color: var(--ink);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  list-style: none;
+  transition: background .15s ease;
+}
+
+.more-fields summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-fields summary::after {
+  content: "";
+  flex: 0 0 auto;
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  opacity: 0.65;
+  transition: transform .18s ease, opacity .18s ease;
+}
+
+.more-fields summary:hover {
+  background: var(--panel-2);
+}
+
+.more-fields summary:hover::after {
+  opacity: 1;
+}
+
+.more-fields[open] summary::after {
+  transform: rotate(225deg) translateY(-2px);
 }
 
 .more-fields[open] summary {
@@ -3616,6 +3846,26 @@ h1 {
   border-color: #7FA6E0;
 }
 
+.theme-card[data-theme-preview="ocean"] .theme-dot {
+  background: #2E7E9E;
+  border-color: #2E7E9E;
+}
+
+.theme-card[data-theme-preview="lavender"] .theme-dot {
+  background: #7A5FB8;
+  border-color: #7A5FB8;
+}
+
+.theme-card[data-theme-preview="ember"] .theme-dot {
+  background: #C07A2E;
+  border-color: #C07A2E;
+}
+
+.theme-card[data-theme-preview="forest"] .theme-dot {
+  background: #6FAE76;
+  border-color: #6FAE76;
+}
+
 .theme-card[data-theme-preview="system"] .theme-dot {
   background: linear-gradient(135deg, #F4F3EF 0 50%, #16181C 50% 100%);
   border-color: var(--line-2);
@@ -3886,6 +4136,26 @@ body.is-idle #stage {
 
 #focus-chip[hidden] {
   display: none;
+}
+
+/* On the Timer tab the big clock already tells the time, so the chip steps
+   aside - fading and shrinking away, and back when another tab opens. */
+#focus-chip {
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease,
+    visibility 0s;
+}
+
+body[data-view="timer"] #focus-chip {
+  opacity: 0;
+  transform: scale(0.9);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease,
+    visibility 0s linear 0.22s;
 }
 
 .focus-chip-dot {
@@ -4973,6 +5243,145 @@ html[data-touch="on"] .cue-row {
   animation: streak-flame 1.6s ease-in-out infinite;
 }
 
+/* ---- the header streak chip ---------------------------------------------- */
+/* It sits between the header's icon buttons, so it borrows their body: same
+   height, same hover, and in the m3 tonal group it is transparent like them. */
+
+#streak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+
+#streak-chip svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+#streak-chip .flame-outer {
+  fill: #ff7a18;
+}
+
+#streak-chip .flame-inner {
+  fill: #ffd166;
+}
+
+#streak-chip:hover {
+  background: var(--panel-2);
+  border-color: var(--line-2);
+}
+
+html[data-m3="on"] #streak-chip {
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--ink-soft, var(--on-surface-variant));
+}
+
+html[data-m3="on"] #streak-chip:hover {
+  background: var(--panel-2, var(--surface-container-high));
+  border-color: transparent;
+  color: var(--ink);
+}
+
+/* No streak yet: the flame waits rather than shouts. */
+#streak-chip.empty {
+  opacity: 0.55;
+}
+
+.streak-pop {
+  position: fixed;
+  z-index: 300;
+  width: 250px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.streak-pop-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.streak-pop-head svg {
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 3px 8px rgba(255, 120, 40, 0.45));
+}
+
+.streak-pop-head .flame-outer {
+  fill: #ff7a18;
+}
+
+.streak-pop-head .flame-inner {
+  fill: #ffd166;
+}
+
+.streak-pop-figures {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.streak-pop-num {
+  font-size: 27px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.streak-pop-label {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.streak-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.streak-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.streak-row strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.streak-pop-note {
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
 .streak-flame svg {
   display: block;
   width: 100%;
@@ -5198,4 +5607,195 @@ html[data-quiet-boot="on"] .boot-splash {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink, #fff);
+}
+
+/* A collapsed palette row keeps only its first cards visible; the hidden
+   attribute would lose to .theme-card's display rule without this. */
+.theme-card[hidden] {
+  display: none;
+}
+
+/* The pill that unfolds the rest of the palette cards. */
+.theme-more {
+  margin-top: 10px;
+  align-self: flex-start;
+}
+
+/* ====================================================== task action sheet ==
+   The task's more-actions sheet: rows must read as buttons, not as captions.
+   Each one is a soft card with a trailing chevron that leans into the hover. */
+.menu-list {
+  gap: 4px;
+}
+
+.menu-list .menu-row {
+  gap: 10px;
+  border: 1px solid var(--line-2, var(--line));
+  border-radius: 12px !important;
+  background: var(--panel-2);
+  transition:
+    background var(--t-fast, 120ms) ease,
+    border-color var(--t-fast, 120ms) ease,
+    transform 120ms ease;
+}
+
+.menu-list .menu-row::after {
+  content: "›";
+  margin-left: auto;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--muted);
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.menu-list .menu-row:hover {
+  border-color: var(--line-2);
+  background: var(--panel-2);
+}
+
+.menu-list .menu-row:hover::after {
+  color: var(--ink);
+  transform: translateX(2px);
+}
+
+.menu-list .menu-row:active {
+  transform: scale(0.985);
+}
+
+/* A quieter row for the quieter action ("Remove from the week"). */
+.menu-list .menu-row.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.menu-list .menu-row.ghost::after {
+  opacity: 0.6;
+}
+
+.menu-list .menu-row.danger {
+  color: var(--error);
+}
+
+.menu-list .menu-row.danger::after {
+  color: var(--error);
+  opacity: 0.7;
+}
+
+/* m3 rewrites .menu-row wholesale; the sheet rows need their card back at
+   matching specificity, or they sink back into plain text. */
+html[data-m3="on"] .menu-list .menu-row {
+  border: 1px solid var(--outline-variant, var(--line-2, var(--line)));
+  /* The global button rule below stamps every plain button into a pill with
+     !important; the sheet's rows are cards, not pills. */
+  border-radius: 16px !important;
+  background: var(--surface-container, var(--panel-2));
+}
+
+html[data-m3="on"] .menu-list .menu-row:hover,
+html[data-m3="on"] .menu-list .menu-row:focus-visible {
+  background: var(--surface-container-high, var(--state-hover));
+}
+
+/* ---------------------------------------------- subject pick (task form) */
+
+/* While the timetable answers "which subject?", the task form's overlay is
+   only hidden, not closed, so every typed field survives the round-trip. */
+#modal-root .overlay.minimized {
+  display: none !important;
+}
+
+.subject-row {
+  align-items: center;
+  gap: 8px;
+}
+
+.subject-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  background: var(--surface-container-lowest, var(--surface));
+  border: 1px solid var(--line);
+  color: var(--on-surface);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.subject-pick:hover {
+  border-color: var(--outline-variant);
+  background: var(--surface-container-low, var(--surface));
+}
+
+.subject-pick.empty {
+  color: var(--muted);
+}
+
+.subject-pick .pick-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--chip-c, var(--muted));
+  flex: none;
+}
+
+.subject-pick > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subject-pick .pick-arrow {
+  margin-left: auto;
+  flex: none;
+  color: var(--muted);
+}
+
+.subject-clear {
+  flex: none;
+  padding: 8px 10px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.subject-clear:hover {
+  color: var(--on-surface);
+  text-decoration: underline;
+}
+
+/* -------------------------------------------------- pick mode (timetable) */
+
+#tt-grid.picking .tt-cell.filled {
+  cursor: pointer;
+  /* !important: the filled cells paint their subject edge with the same
+     property, and the pick ring has to read over it. */
+  box-shadow: inset 0 0 0 2px var(--accent) !important;
+}
+
+#tt-grid.picking .tt-cell.filled:hover {
+  box-shadow: inset 0 0 0 3px var(--accent) !important;
+}
+
+#tt-grid.picking .tt-cell.empty {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+#tt-grid.picking .brush-chip {
+  cursor: pointer;
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
+
+.pill.repeat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }

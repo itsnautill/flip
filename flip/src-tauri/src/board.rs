@@ -67,6 +67,16 @@ pub enum Priority {
     High,
 }
 
+/// How often a task comes back. Completing one moves it to its next day
+/// instead of leaving it done: a habit, not a one-off.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Repeat {
+    Daily,
+    Weekly,
+    Monthly,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Task {
@@ -86,6 +96,8 @@ pub struct Task {
     pub notes: String,
     #[serde(default)]
     pub priority: Option<Priority>,
+    #[serde(default)]
+    pub repeat: Option<Repeat>,
     #[serde(default)]
     pub done: bool,
 }
@@ -114,6 +126,8 @@ pub struct FocusView {
     pub week_secs: u32,
     /// Consecutive days that each hold at least `STREAK_MIN_SECS`.
     pub streak: u32,
+    /// The longest run of qualifying days on record.
+    pub best_streak: u32,
     pub sessions_today: u32,
 }
 
@@ -437,10 +451,32 @@ impl Board {
             streak += 1;
             cursor -= Duration::days(1);
         }
+        /* The record run, over the whole session log. */
+        let mut qualifying: Vec<NaiveDate> = studied
+            .iter()
+            .filter(|(_, secs)| **secs >= STREAK_MIN_SECS)
+            .map(|(day, _)| *day)
+            .collect();
+        qualifying.sort_unstable();
+        let mut best_streak = 0u32;
+        let mut run = 0u32;
+        let mut previous: Option<NaiveDate> = None;
+        for day in qualifying {
+            run = if previous == Some(day - Duration::days(1)) {
+                run + 1
+            } else {
+                1
+            };
+            if run > best_streak {
+                best_streak = run;
+            }
+            previous = Some(day);
+        }
         FocusView {
             today_secs,
             week_secs,
             streak,
+            best_streak,
             sessions_today,
         }
     }
@@ -458,6 +494,13 @@ pub struct ImportRow {
     pub subject: String,
     #[serde(default)]
     pub room: String,
+    /// The row name a sheet already had ("Tiết 2", "Ra chơi"). Empty means a
+    /// generated "Period N".
+    #[serde(default)]
+    pub label: String,
+    /// A break or section band: it is a full-width row with no lessons in it.
+    #[serde(default)]
+    pub is_break: bool,
 }
 
 /// One cell address, as the grid passes it back for brush painting.
@@ -632,6 +675,8 @@ pub enum BoardAction {
         notes: String,
         #[serde(default)]
         priority: Option<Priority>,
+        #[serde(default)]
+        repeat: Option<Repeat>,
     },
     UpdateTask {
         id: String,
@@ -648,6 +693,8 @@ pub enum BoardAction {
         notes: String,
         #[serde(default)]
         priority: Option<Priority>,
+        #[serde(default)]
+        repeat: Option<Repeat>,
     },
     ToggleTask {
         id: String,
@@ -809,9 +856,10 @@ impl Board {
                 time,
                 notes,
                 priority,
+                repeat,
             } => {
                 let mut task =
-                    self.clean_task(None, &title, subject_id, date, due, &time, &notes)?;
+                    self.clean_task(None, &title, subject_id, date, due, &time, &notes, repeat)?;
                 task.priority = priority;
                 self.tasks.push(task);
                 Ok(())
@@ -825,9 +873,10 @@ impl Board {
                 time,
                 notes,
                 priority,
+                repeat,
             } => {
                 let mut updated =
-                    self.clean_task(Some(&id), &title, subject_id, date, due, &time, &notes)?;
+                    self.clean_task(Some(&id), &title, subject_id, date, due, &time, &notes, repeat)?;
                 updated.priority = priority;
                 match self.tasks.iter_mut().find(|t| t.id == id) {
                     Some(task) => {
@@ -840,7 +889,20 @@ impl Board {
             }
             BoardAction::ToggleTask { id } => match self.tasks.iter_mut().find(|t| t.id == id) {
                 Some(task) => {
+                    let finishing = !task.done;
                     task.done = !task.done;
+                    /* A repeating task never rests in "done": finishing it
+                       books its next day, so the habit keeps its slot. */
+                    if finishing {
+                        if let (Some(repeat), Some(date)) =
+                            (task.repeat, task.date.as_deref().and_then(parse_date))
+                        {
+                            if let Some(next) = next_occurrence(date, repeat) {
+                                task.date = Some(fmt_date(next));
+                                task.done = false;
+                            }
+                        }
+                    }
                     Ok(())
                 }
                 None => Err("That task no longer exists.".into()),
@@ -1114,14 +1176,22 @@ impl Board {
             return Err("That sheet has more than 500 rows.".into());
         }
 
-        let mut lessons: Vec<(String, u32, u32, String, String)> = Vec::with_capacity(rows.len());
+        /* (day, start, end, subject, room, label, is_break) */
+        let mut lessons: Vec<(String, u32, u32, String, String, String, bool)> =
+            Vec::with_capacity(rows.len());
         for (index, row) in rows.iter().enumerate() {
             // Spreadsheet rows are 1-based and the first one is the header.
             let line = index + 2;
-            let day = DAY_KEYS
+            let is_break = row.is_break;
+            let day = match DAY_KEYS
                 .iter()
                 .find(|key| key.eq_ignore_ascii_case(row.day.trim()))
-                .ok_or_else(|| format!("Row {line}: the day must be Mon to Sun."))?;
+            {
+                Some(day) => (*day).to_string(),
+                /* A band belongs to no day, so its day cell may be blank. */
+                None if is_break => DAY_KEYS[0].to_string(),
+                None => return Err(format!("Row {line}: the day must be Mon to Sun.")),
+            };
             let start = parse_hhmm(&row.start)
                 .ok_or_else(|| format!("Row {line}: the start time must look like 08:00."))?;
             let end = parse_hhmm(&row.end)
@@ -1130,20 +1200,25 @@ impl Board {
                 return Err(format!("Row {line}: the end time must be after the start."));
             }
             let subject = row.subject.trim();
-            if subject.is_empty() {
+            if !is_break && subject.is_empty() {
                 return Err(format!("Row {line}: the subject is empty."));
             }
-            if subject.chars().count() > MAX_NAME || row.room.trim().chars().count() > MAX_NAME {
+            if row.label.trim().chars().count() > MAX_NAME
+                || subject.chars().count() > MAX_NAME
+                || row.room.trim().chars().count() > MAX_NAME
+            {
                 return Err(format!(
                     "Row {line}: names are limited to {MAX_NAME} characters."
                 ));
             }
             lessons.push((
-                (*day).to_string(),
+                day,
                 start,
                 end,
                 subject.to_string(),
                 row.room.trim().to_string(),
+                clamp(row.label.trim(), 24),
+                is_break,
             ));
         }
 
@@ -1154,19 +1229,43 @@ impl Board {
         if slots.len() > 24 {
             return Err("A timetable can have at most 24 rows.".into());
         }
+        /* The first row that used a slot names it, so an imported "Tiết 2"
+           stays "Tiết 2" - including the afternoon's own "Tiết 2" - and a
+           break band keeps the heading the sheet gave it. */
+        let mut named: HashMap<(u32, u32), (String, bool)> = HashMap::new();
+        for row in &lessons {
+            named
+                .entry((row.1, row.2))
+                .or_insert_with(|| (row.5.clone(), row.6));
+        }
 
         if !merge {
             self.days.clear();
             self.cells.clear();
+            let mut class_number = 0;
             self.periods = slots
                 .iter()
                 .enumerate()
-                .map(|(index, (start, end))| Period {
-                    id: format!("p{}", index + 1),
-                    label: format!("Period {}", index + 1),
-                    start: fmt_hhmm(*start),
-                    end: fmt_hhmm(*end),
-                    is_break: false,
+                .map(|(index, (start, end))| {
+                    let (label, is_break) = named.get(&(*start, *end)).cloned().unwrap_or_default();
+                    if !is_break {
+                        class_number += 1;
+                    }
+                    Period {
+                        id: format!("p{}", index + 1),
+                        label: if label.is_empty() {
+                            if is_break {
+                                "Break".to_string()
+                            } else {
+                                format!("Period {class_number}")
+                            }
+                        } else {
+                            label
+                        },
+                        start: fmt_hhmm(*start),
+                        end: fmt_hhmm(*end),
+                        is_break,
+                    }
                 })
                 .collect();
         } else {
@@ -1180,13 +1279,22 @@ impl Board {
                 if self.periods.len() >= 24 {
                     return Err("A timetable can have at most 24 rows.".into());
                 }
+                let (label, is_break) = named.get(&(*start, *end)).cloned().unwrap_or_default();
                 let count = self.periods.iter().filter(|p| !p.is_break).count() + 1;
                 self.periods.push(Period {
                     id: next_id("p", self.periods.iter().map(|p| p.id.as_str())),
-                    label: format!("Period {count}"),
+                    label: if label.is_empty() {
+                        if is_break {
+                            "Break".to_string()
+                        } else {
+                            format!("Period {count}")
+                        }
+                    } else {
+                        label
+                    },
                     start: fmt_hhmm(*start),
                     end: fmt_hhmm(*end),
-                    is_break: false,
+                    is_break,
                 });
             }
         }
@@ -1194,7 +1302,11 @@ impl Board {
         // A column only exists for a day that really has a lesson. New days
         // join in the order the sheet listed them, so a column order the user
         // arranged by hand is not reshuffled by an import.
-        for day in lessons.iter().map(|row| row.0.clone()) {
+        for day in lessons
+            .iter()
+            .filter(|row| !row.6)
+            .map(|row| row.0.clone())
+        {
             if !self.days.contains(&day) {
                 self.days.push(day);
             }
@@ -1215,9 +1327,12 @@ impl Board {
             .map(|s| (s.name.to_lowercase(), s.id.clone()))
             .collect();
 
-        for (day, start, end, subject, room) in &lessons {
+        for (day, start, end, subject, room, _, is_break) in &lessons {
             /* A sheet lists break rows too ("Ra chơi", "Nghỉ trưa"). They match a
             period, but they are not lessons and must not create a subject. */
+            if *is_break {
+                continue;
+            }
             let period_id = {
                 let Some(period) = self.periods.iter().find(|p| {
                     parse_hhmm(&p.start) == Some(*start) && parse_hhmm(&p.end) == Some(*end)
@@ -1605,6 +1720,7 @@ impl Board {
         due: Option<String>,
         time: &str,
         notes: &str,
+        repeat: Option<Repeat>,
     ) -> Result<Task, String> {
         let title = title.trim();
         if title.is_empty() {
@@ -1645,6 +1761,7 @@ impl Board {
             time,
             notes: notes.trim().into(),
             priority: None,
+            repeat,
             done: false,
         })
     }
@@ -2191,6 +2308,40 @@ fn fmt_date(date: NaiveDate) -> String {
     date.format("%Y-%m-%d").to_string()
 }
 
+/// The next day a repeating task lands on. Monthly steps keep the day of
+/// month where it exists (Jan 31 → Feb 28), so nothing skips a whole month.
+fn next_occurrence(date: NaiveDate, repeat: Repeat) -> Option<NaiveDate> {
+    match repeat {
+        Repeat::Daily => date.checked_add_signed(Duration::days(1)),
+        Repeat::Weekly => date.checked_add_signed(Duration::weeks(1)),
+        Repeat::Monthly => {
+            let mut year = date.year();
+            let mut month = date.month() + 1;
+            if month > 12 {
+                month = 1;
+                year += 1;
+            }
+            let day = date.day().min(days_in_month(year, month));
+            NaiveDate::from_ymd_opt(year, month, day)
+        }
+    }
+}
+
+fn days_in_month(year: i32, month: u32) -> u32 {
+    match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) {
+                29
+            } else {
+                28
+            }
+        }
+        _ => 30,
+    }
+}
+
 fn day_key(date: NaiveDate) -> &'static str {
     match date.weekday() {
         Weekday::Mon => "Mon",
@@ -2287,6 +2438,7 @@ mod tests {
                     time: String::new(),
                     notes: String::new(),
                     priority: None,
+                    repeat: None,
                 },
                 "2026-11-09",
             )
@@ -2301,6 +2453,8 @@ mod tests {
                 end: "08:45".into(),
                 subject: "Math".into(),
                 room: "B12".into(),
+                label: String::new(),
+                is_break: false,
             },
             ImportRow {
                 day: "Tue".into(),
@@ -2308,6 +2462,8 @@ mod tests {
                 end: "08:45".into(),
                 subject: "Physics".into(),
                 room: "Lab".into(),
+                label: String::new(),
+                is_break: false,
             },
             ImportRow {
                 day: "Mon".into(),
@@ -2315,6 +2471,8 @@ mod tests {
                 end: "09:45".into(),
                 subject: "Physics".into(),
                 room: String::new(),
+                label: String::new(),
+                is_break: false,
             },
         ]
     }
@@ -2418,6 +2576,8 @@ mod tests {
             end: "08:45".into(),
             subject: "Physics".into(),
             room: String::new(),
+            label: String::new(),
+            is_break: false,
         }];
         import(&mut board, rows).expect("import");
 
@@ -2443,6 +2603,8 @@ mod tests {
                 end: "07:45".into(),
                 subject: "Truy bài đầu giờ".into(),
                 room: String::new(),
+                label: String::new(),
+                is_break: false,
             },
             ImportRow {
                 day: "Mon".into(),
@@ -2450,6 +2612,8 @@ mod tests {
                 end: "08:35".into(),
                 subject: "Toán".into(),
                 room: String::new(),
+                label: String::new(),
+                is_break: false,
             },
         ];
         board
@@ -2581,6 +2745,8 @@ mod tests {
             end: "10:45".into(),
             subject: "Art".into(),
             room: String::new(),
+            label: String::new(),
+            is_break: false,
         }];
 
         import(&mut board, rows).expect("import");
@@ -2596,6 +2762,8 @@ mod tests {
             end: "09:05".into(),
             subject: "Physics".into(),
             room: String::new(),
+            label: String::new(),
+            is_break: false,
         }];
         board
             .apply(
@@ -2662,6 +2830,7 @@ mod tests {
                 time: String::new(),
                 notes: String::new(),
                 priority: None,
+                repeat: None,
                 done: false,
             }],
             ..Board::default()
@@ -3130,6 +3299,32 @@ mod tests {
     }
 
     #[test]
+    fn finishing_a_weekly_task_books_the_next_week() {
+        let mut board = board_with_class();
+        board
+            .apply(
+                BoardAction::AddTask {
+                    title: "Water the plants".into(),
+                    subject_id: Some("s1".into()),
+                    date: Some("2026-11-09".into()),
+                    due: None,
+                    time: String::new(),
+                    notes: String::new(),
+                    priority: None,
+                    repeat: Some(Repeat::Weekly),
+                },
+                "2026-11-09",
+            )
+            .expect("add task");
+        board
+            .apply(BoardAction::ToggleTask { id: "t1".into() }, "2026-11-09")
+            .expect("toggle");
+        let task = board.tasks.iter().find(|t| t.id == "t1").expect("task");
+        assert!(!task.done, "a repeating task never rests in done");
+        assert_eq!(task.date.as_deref(), Some("2026-11-16"));
+    }
+
+    #[test]
     fn class_tomorrow_produces_a_tonight_suggestion() {
         let mut board = board_with_class();
         add_task(&mut board, "Chapter 5", Some("s1"), None);
@@ -3292,6 +3487,7 @@ mod tests {
                     time: String::new(),
                     notes: String::new(),
                     priority: None,
+                    repeat: None,
                 },
                 "2026-11-09",
             )

@@ -431,7 +431,10 @@
       }
       if (previousFocus && previousFocus.focus) {
         try {
-          previousFocus.focus();
+          /* preventScroll: the stored element can sit far outside the view
+             (e.g. a timetable cell focused before a sheet opened); restoring
+             focus must never yank the scroll back to it. */
+          previousFocus.focus({ preventScroll: true });
         } catch (_) {
           /* the old node may be gone */
         }
@@ -686,7 +689,11 @@
     if (subjectRow.room) title.appendChild(el("span", "tip-room", subjectRow.room));
     tip.appendChild(title);
 
-    var tasks = tasksForSubject(subjectId);
+    /* The hover is a peek at what is still owed: finished tasks live in the
+       Tasks view, not here. */
+    var tasks = tasksForSubject(subjectId).filter(function (task) {
+      return !task.done;
+    });
     if (!tasks.length) {
       tip.appendChild(el("p", "tip-empty", "Click to add tasks"));
       return;

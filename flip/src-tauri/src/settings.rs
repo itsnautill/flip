@@ -22,7 +22,9 @@ pub const DASH_WIDGETS: [&str; 6] = ["next", "today", "due", "tasks", "focus", "
 pub const THEMES: [&str; 3] = ["system", "light", "dark"];
 
 /// The palettes that can be painted over a base.
-pub const PALETTES: [&str; 5] = ["blossom", "paper", "mint", "slate", "midnight"];
+pub const PALETTES: [&str; 9] = [
+    "blossom", "paper", "mint", "slate", "midnight", "ocean", "lavender", "ember", "forest",
+];
 
 /// "snappy" removes animation entirely for people who find it distracting.
 pub const MOTIONS: [&str; 4] = ["extra", "normal", "fast", "snappy"];

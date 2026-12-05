@@ -193,6 +193,7 @@
      whole minutes already spent. */
   var focusChip = null;
   var focusChipTime = null;
+  var focusChipStop = null;
   var focusStopping = false;
 
   function buildFocusChip() {
@@ -233,21 +234,33 @@
     right.insertBefore(wrap, right.firstChild);
     focusChip = wrap;
     focusChipTime = time;
+    focusChipStop = stop;
   }
 
+  /* The timer counts as focus when timerFocus is on, so its chip shows for
+     that too - but not on the Timer tab itself, where the big clock already
+     tells the time (CSS fades the chip out there via body[data-view]). */
   function paintFocusChip(snap) {
     if (!focusChip) return;
     var timer = (snap && snap.timer) || {};
-    var on = Boolean(snap && snap.focusActive);
+    var state = String(timer.state || "");
+    var counted =
+      Boolean(snap && snap.timerFocus) && (state === "running" || state === "paused");
+    var focus = Boolean(snap && snap.focusActive);
+    var on = focus || counted;
     focusChip.hidden = !on;
-    focusChip.classList.toggle("paused", Boolean(on && timer.state === "paused"));
+    focusChip.classList.toggle("paused", Boolean(on && state === "paused"));
     if (!on) return;
     focusChipTime.textContent =
       String(timer.h || "00") + ":" + String(timer.m || "00") + ":" + String(timer.s || "00");
     var t = window.I18n ? window.I18n.t : function (s) { return s; };
-    var label = t("Focus session") + " · " + t("Open timer");
+    var label =
+      (focus ? t("Focus session") : t("Timer")) + " · " + t("Open timer");
     focusChipTime.title = label;
     focusChipTime.setAttribute("aria-label", label);
+    var stopLabel = focus ? t("Stop focus session") : t("Stop timer");
+    focusChipStop.title = stopLabel;
+    focusChipStop.setAttribute("aria-label", stopLabel);
   }
 
   /** Whole seconds a running focus session has already used up. */
@@ -260,13 +273,22 @@
     return Math.max(0, (Number(snap.focusSecs) || 0) - left);
   }
 
+  /* The × stops whatever the chip is showing: a real focus session is
+     cancelled (and banked), a counted timer is simply reset. */
   function stopFocus() {
-    if (focusStopping || !lastSnapshot || !lastSnapshot.focusActive) return;
+    if (focusStopping || !lastSnapshot) return;
+    var timer = lastSnapshot.timer || {};
+    var counted =
+      Boolean(lastSnapshot.timerFocus) &&
+      (timer.state === "running" || timer.state === "paused");
+    var focus = Boolean(lastSnapshot.focusActive);
+    if (!focus && !counted) return;
     focusStopping = true;
-    var minutes = Math.floor(focusSpentSecs() / 60);
-    invoke("cancel_focus")
+    var minutes = focus ? Math.floor(focusSpentSecs() / 60) : 0;
+    invoke(focus ? "cancel_focus" : "timer_reset")
       .then(function (next) {
         if (next) render(next);
+        if (!focus) return; /* a reset timer needs no farewell toast */
         var t = window.I18n ? window.I18n.t : function (s) { return s; };
         var message =
           minutes > 0
@@ -279,7 +301,7 @@
         window.Board.toast(message);
       })
       .catch(function (err) {
-        console.error("flip: cancel_focus failed", err);
+        console.error("flip: stop failed", err);
       })
       .then(function () {
         focusStopping = false;
@@ -287,6 +309,164 @@
   }
 
   buildFocusChip();
+
+  /* ------------------------------------------------------------- streak chip */
+
+  /* Duolingo taught people to look for the flame: the count sits in the
+     header on every section, and the popover tells the story behind it. The
+     number follows the board view, so a finished session ticks it over. */
+  var streakChip = null;
+  var streakCount = null;
+  var streakFocus = null;
+  var streakPop = null;
+
+  function streakMinutes(secs) {
+    var total = Math.round((Number(secs) || 0) / 60);
+    if (total < 60) return total + "m";
+    var hours = Math.floor(total / 60);
+    var rest = total % 60;
+    return hours + "h" + (rest ? " " + rest + "m" : "");
+  }
+
+  function paintStreakChip(focus) {
+    streakFocus = focus || streakFocus || {};
+    if (!streakCount) return;
+    var streak = Number(streakFocus.streak) || 0;
+    streakCount.textContent = String(streak);
+    streakChip.classList.toggle("empty", streak === 0);
+  }
+
+  function streakRow(label, value) {
+    var row = document.createElement("div");
+    row.className = "streak-row";
+    row.appendChild(document.createElement("span")).textContent = label;
+    var strong = document.createElement("strong");
+    strong.textContent = value;
+    row.appendChild(strong);
+    return row;
+  }
+
+  function closeStreakPop() {
+    if (!streakPop) return;
+    streakPop.remove();
+    streakPop = null;
+    document.removeEventListener("keydown", onStreakKey, true);
+    document.removeEventListener("pointerdown", onStreakOutside, true);
+  }
+
+  function onStreakKey(event) {
+    if (event.key === "Escape") closeStreakPop();
+  }
+
+  function onStreakOutside(event) {
+    if (!streakPop) return;
+    if (streakPop.contains(event.target)) return;
+    if (streakChip && streakChip.contains(event.target)) return;
+    closeStreakPop();
+  }
+
+  /* The flame is one shape everywhere: the chip, the popover and the
+     celebration all share it, so it never drifts out of step. */
+  function flameSVG() {
+    return (
+      '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<path class="flame-outer" d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"></path>' +
+      '<path class="flame-inner" d="M11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"></path>' +
+      "</svg>"
+    );
+  }
+
+  function openStreakPop() {
+    closeStreakPop();
+    if (!streakChip) return;
+    var focus = streakFocus || {};
+    var t = window.I18n ? window.I18n.t : function (s) { return s; };
+
+    streakPop = document.createElement("div");
+    streakPop.className = "streak-pop";
+    streakPop.setAttribute("role", "dialog");
+    streakPop.setAttribute("aria-label", t("Study streak"));
+
+    var head = document.createElement("div");
+    head.className = "streak-pop-head";
+    head.innerHTML = flameSVG();
+    var headText = document.createElement("div");
+    headText.className = "streak-pop-figures";
+    var num = document.createElement("span");
+    num.className = "streak-pop-num";
+    num.textContent = String(Number(focus.streak) || 0);
+    var label = document.createElement("span");
+    label.className = "streak-pop-label";
+    label.textContent = t("day streak");
+    headText.appendChild(num);
+    headText.appendChild(label);
+    head.appendChild(headText);
+    streakPop.appendChild(head);
+
+    var rows = document.createElement("div");
+    rows.className = "streak-rows";
+    rows.appendChild(streakRow(t("Today"), streakMinutes(focus.todaySecs)));
+    rows.appendChild(streakRow(t("This week"), streakMinutes(focus.weekSecs)));
+    rows.appendChild(
+      streakRow(
+        t("Best streak"),
+        window.I18n
+          ? window.I18n.count(Number(focus.bestStreak) || 0, "day", "days")
+          : String(Number(focus.bestStreak) || 0)
+      )
+    );
+    streakPop.appendChild(rows);
+
+    var note = document.createElement("p");
+    note.className = "streak-pop-note";
+    note.textContent = t("Ten minutes of focus a day keeps the streak alive.");
+    streakPop.appendChild(note);
+
+    document.body.appendChild(streakPop);
+
+    var rect = streakChip.getBoundingClientRect();
+    var width = streakPop.offsetWidth;
+    var left = Math.min(
+      Math.max(12, rect.right - width),
+      window.innerWidth - width - 12
+    );
+    streakPop.style.left = Math.round(left) + "px";
+    streakPop.style.top = Math.round(rect.bottom + 8) + "px";
+
+    document.addEventListener("keydown", onStreakKey, true);
+    document.addEventListener("pointerdown", onStreakOutside, true);
+  }
+
+  function toggleStreakPop() {
+    if (streakPop) closeStreakPop();
+    else openStreakPop();
+  }
+
+  function buildStreakChip() {
+    var right = document.querySelector(".chrome-right");
+    if (!right) return;
+
+    var chip = document.createElement("button");
+    chip.id = "streak-chip";
+    chip.type = "button";
+    chip.setAttribute("aria-label", "Study streak");
+    chip.setAttribute("aria-haspopup", "dialog");
+    chip.title = "Study streak";
+    chip.innerHTML = flameSVG();
+    var count = document.createElement("span");
+    count.className = "streak-chip-count";
+    count.textContent = "0";
+    chip.appendChild(count);
+    chip.addEventListener("click", toggleStreakPop);
+    right.insertBefore(chip, right.firstChild);
+    streakChip = chip;
+    streakCount = count;
+  }
+
+  buildStreakChip();
+  window.Board.on(function (view) {
+    paintStreakChip(view && view.focus);
+  });
 
   /* ------------------------------------------------------------------ accent */
 
@@ -641,6 +821,10 @@
     if (pane) openSettings(pane, quietBoot);
   }
 
+  /* Remembered while Flip is open: a collapsed theme list stays collapsed
+     when a setting change rebuilds the Appearance pane. */
+  var themesExpanded = false;
+
   function openSettings(startPane, silent) {
     var snap = lastSnapshot || {};
     var isTwelve = Boolean(snap.clock && snap.clock.is12h);
@@ -818,10 +1002,12 @@
     grid.setAttribute("aria-label", "Custom themes");
     var cards = [];
 
-    /* All five palettes are on show. The old section hid three behind a button
-       that sat below the fold, so "more" had to be scrolled to before it could
-       be believed, and expanding it pushed a card under the dialog footer. */
-    (window.FlipThemes ? window.FlipThemes.custom : []).forEach(function (choice) {
+    /* Two palettes stay on show and the rest live behind a small pill, so the
+       page stays short without hiding anything away. A palette the user has
+       already picked always keeps its card visible, chosen or not. */
+    var THEMES_SHOWN = 2;
+    var allChoices = window.FlipThemes ? window.FlipThemes.custom : [];
+    allChoices.forEach(function (choice, index) {
       var card = Board.el("button", "theme-card");
       card.type = "button";
       card.setAttribute("role", "radio");
@@ -838,9 +1024,30 @@
         pickTheme(theme, choice.id);
       });
       grid.appendChild(card);
-      cards.push({ name: choice.id, card: card, preview: preview });
+      cards.push({ name: choice.id, card: card, preview: preview, index: index });
     });
+
+    var moreButton = Board.el("button", "btn small theme-more");
+    moreButton.type = "button";
+    moreButton.addEventListener("click", function () {
+      themesExpanded = !themesExpanded;
+      layoutThemeCards();
+    });
+
+    function layoutThemeCards() {
+      cards.forEach(function (entry) {
+        entry.card.hidden =
+          entry.index >= THEMES_SHOWN && !themesExpanded && entry.name !== palette;
+      });
+      moreButton.textContent = themesExpanded
+        ? "Show fewer themes"
+        : "View more themes";
+      if (window.I18n) window.I18n.apply(moreButton);
+    }
+    layoutThemeCards();
+
     appearancePane.appendChild(grid);
+    appearancePane.appendChild(moreButton);
 
     /* The base can change while the dialog is open (the computer flips between
        light and dark), and every preview has to follow it. */
@@ -1245,18 +1452,18 @@
     if (window.FlipUpdate) window.FlipUpdate.mount(updateBox);
     aboutPane.appendChild(updateBox);
 
-    var setupRow = Board.el("div", "setting-row");
-    var setupText = Board.el("div", "setting-text");
-    setupText.appendChild(Board.el("div", "setting-title", "Setup"));
-    setupRow.appendChild(setupText);
-    var setupButton = Board.el("button", "btn small", "Run setup");
-    setupButton.type = "button";
-    setupButton.addEventListener("click", function () {
+    var tourRow = Board.el("div", "setting-row");
+    var tourText = Board.el("div", "setting-text");
+    tourText.appendChild(Board.el("div", "setting-title", "Guided tour"));
+    tourRow.appendChild(tourText);
+    var tourButton = Board.el("button", "btn small primary", "Take the tour");
+    tourButton.type = "button";
+    tourButton.addEventListener("click", function () {
       Board.closeModal();
-      if (window.FlipSetup) window.FlipSetup.open();
+      if (window.FlipTour) window.FlipTour.start();
     });
-    setupRow.appendChild(setupButton);
-    aboutPane.appendChild(setupRow);
+    tourRow.appendChild(tourButton);
+    aboutPane.appendChild(tourRow);
 
     /* ---- data ---- */
 
@@ -1639,7 +1846,9 @@
       var result = null;
       var work = invoke("set_pair_code", { code: code, auto: null }).then(function (info) {
         paint(info);
-        return invoke("sync_now");
+        /* sync_start brings the inbound listeners up on demand, so the
+           Windows firewall question is asked here and only here. */
+        return invoke("sync_start");
       });
 
       /* The two devices really are quick; the pauses are what makes the steps
@@ -2347,11 +2556,7 @@
     cue.setAttribute("aria-live", "polite");
     var card = Board.el("div", "streak-card");
     var flame = Board.el("span", "streak-flame");
-    flame.innerHTML =
-      '<svg viewBox="0 0 64 72" aria-hidden="true">' +
-      '<path class="flame-outer" d="M32 2c2 10 10 14 12 24 2 9-2 17-6 21 1-9-3-14-8-17 1 9-3 13-6 16-4-5-6-10-6-16 0-9 7-14 14-28z"/>' +
-      '<path class="flame-inner" d="M32 36c1 6 6 8 6 14a6 6 0 0 1-12 0c0-5 4-7 6-14z"/>' +
-      "</svg>";
+    flame.innerHTML = flameSVG();
     var sparks = Board.el("span", "streak-sparks");
     for (var i = 0; i < 10; i++) {
       var spark = Board.el("i");
@@ -2591,7 +2796,7 @@
     try {
       var first = await invoke("get_snapshot");
       render(first);
-      if (!first.onboarded && window.FlipSetup) window.FlipSetup.resume();
+      if (!first.onboarded && window.FlipTour) window.FlipTour.start();
       else reopenSettings();
     } catch (err) {
       console.error("flip: get_snapshot failed", err);

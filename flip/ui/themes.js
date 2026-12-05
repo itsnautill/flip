@@ -54,6 +54,34 @@
       base: "dark",
       hue: 258,
     },
+    {
+      id: "ocean",
+      name: "Ocean",
+      note: "Sea glass and deep water.",
+      base: "light",
+      hue: 196,
+    },
+    {
+      id: "lavender",
+      name: "Lavender",
+      note: "Soft violet fields at dusk.",
+      base: "light",
+      hue: 272,
+    },
+    {
+      id: "ember",
+      name: "Ember",
+      note: "Warm coal and late sun.",
+      base: "light",
+      hue: 24,
+    },
+    {
+      id: "forest",
+      name: "Forest",
+      note: "Moss, pine and quiet shade.",
+      base: "dark",
+      hue: 145,
+    },
   ];
 
   var MODE_IDS = MODES.map(function (entry) {
