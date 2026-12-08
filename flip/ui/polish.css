@@ -5970,7 +5970,11 @@ html[data-m3="on"] .toast-stack .toast .btn {
 }
 
 .name-input {
-  width: 100%;
+  /* A flex item of a .setting-row: a 100% width here resolves to the whole
+     row and the input's intrinsic min-width then crushes the text column. */
+  flex: 0 1 240px;
+  width: 240px;
+  min-width: 0;
 }
 
 .name-fill {
