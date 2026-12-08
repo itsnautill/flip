@@ -480,14 +480,19 @@ html[data-m3="on"] body > .draw-pop {
 .cal-col {
   position: relative;
   border-radius: var(--radius-sm);
-  /* One gray rule per 30-minute slot; --cal-slot is set by calendar.js. */
-  background-image: repeating-linear-gradient(
-    to bottom,
-    var(--line) 0,
-    var(--line) 1px,
-    transparent 1px,
-    transparent var(--cal-slot, 34px)
-  );
+  /* One gray rule per 30-minute slot; --cal-slot is set by calendar.js. The
+     first layer closes the day: the repeating gradient restarts exactly at the
+     bottom edge, so the 20:30 rule never rendered there and the today ring
+     hung one slot below the last drawn line. */
+  background-image:
+    linear-gradient(to top, var(--line) 0, var(--line) 1px, transparent 1px),
+    repeating-linear-gradient(
+      to bottom,
+      var(--line) 0,
+      var(--line) 1px,
+      transparent 1px,
+      transparent var(--cal-slot, 34px)
+    );
 }
 
 .cal-col.today {
