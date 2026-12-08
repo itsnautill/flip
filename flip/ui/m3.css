@@ -62,6 +62,15 @@ html[data-m3="on"] body > .streak-cue {
   z-index: 320;
 }
 
+/* The live time pill is created the first time a calendar block is resized
+   and then stays in the DOM for the whole session. In the page flow it takes
+   a row of the body column and squeezes every view one stripe shorter, so it
+   is carved back out like the sheets and toasts above. */
+html[data-m3="on"] body > .cal-drag-tip {
+  position: fixed;
+  z-index: 260;
+}
+
 /* Same reason: the timetable tooltip is placed in viewport coordinates. In the
    page flow it landed at the bottom of the page and pushed the grid around as
    it opened, which read as a hover glitch over subject cells. */
