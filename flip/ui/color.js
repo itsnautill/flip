@@ -308,7 +308,18 @@
     var surfaceChroma = violet ? 0.03 : 0.012;
     var surfaceShift = violet ? 14 : 0;
 
-    var surface = at(dark ? 0.2 : 0.985, dark ? surfaceChroma : 0.012, dark ? surfaceShift : 0);
+    /* Paper and Ember sit in the same warm band, so from the hue alone they
+       paint nearly the same page. The palettes pull apart here: Paper drains
+       the neutrals to a quiet greige parchment, Ember pours warmth on so the
+       page reads as glowing coal. */
+    var palette = document.documentElement.getAttribute("data-palette") || "";
+    if (palette === "paper") surfaceChroma *= 0.35;
+    if (palette === "ember") {
+      surfaceChroma = dark ? 0.02 : 0.024;
+      surfaceShift -= 2;
+    }
+
+    var surface = at(dark ? 0.2 : 0.985, surfaceChroma, surfaceShift);
     /* Dark surfaces need a wider ladder than light ones: on a near-black page a
        3% step is invisible, so each container sits clearly above the last. */
     var levels = dark
@@ -317,6 +328,13 @@
     var levelChroma = dark
       ? (violet ? [0.034, 0.04, 0.046, 0.052, 0.058] : [0.014, 0.016, 0.018, 0.02, 0.022])
       : [0.006, 0.012, 0.015, 0.018, 0.021];
+    if (palette === "paper") {
+      levelChroma = levelChroma.map(function (c) { return c * 0.4; });
+    } else if (palette === "ember") {
+      levelChroma = levelChroma.map(function (c) { return Math.min(c * 2.1, 0.05); });
+    }
+    /* The washes behind the app follow the same pull. */
+    var washK = palette === "paper" ? 0.4 : palette === "ember" ? 1.9 : 1;
 
     /* Accent-coloured text has to clear AA against the surface it sits on and
        the soft container behind chips, whatever hue was chosen. Containers are
@@ -371,10 +389,10 @@
       "--inverse-surface": at(dark ? 0.93 : 0.24, 0.018),
       "--inverse-on-surface": at(dark ? 0.22 : 0.96, 0.012),
 
-      "--wash-base": at(dark ? 0.19 : 0.982, dark ? 0.018 : 0.02),
-      "--wash-a": at(dark ? 0.27 : 0.955, dark ? 0.05 : 0.036, -8),
-      "--wash-b": at(dark ? 0.205 : 0.972, dark ? 0.036 : 0.028, 12),
-      "--wash-c": at(dark ? 0.225 : 0.962, dark ? 0.032 : 0.03, 22),
+      "--wash-base": at(dark ? 0.19 : 0.982, (dark ? 0.018 : 0.02) * washK),
+      "--wash-a": at(dark ? 0.27 : 0.955, (dark ? 0.05 : 0.036) * washK, -8),
+      "--wash-b": at(dark ? 0.205 : 0.972, (dark ? 0.036 : 0.028) * washK, 12),
+      "--wash-c": at(dark ? 0.225 : 0.962, (dark ? 0.032 : 0.03) * washK, 22),
 
       "--glass-fill": glassFill(at(levels[0], levelChroma[0]), dark ? 74 : 62),
       "--glass-fill-strong": glassFill(at(levels[0], levelChroma[0]), dark ? 92 : 86),
@@ -405,7 +423,10 @@
   if (typeof MutationObserver !== "undefined") {
     new MutationObserver(function () {
       if (window.__flipHue != null) applyAccent(window.__flipHue);
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "data-palette"],
+    });
   }
 
   /* ----------------------------------------------------------- hue slider */
