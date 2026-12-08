@@ -5913,3 +5913,21 @@ html[data-m3="on"] .toast-stack .toast .btn {
     max-width: 100%;
   }
 }
+
+/* --------------------------------------------- settings tabs on a small window */
+
+/* Below 720px the settings tabs are one horizontally scrolling row. Their
+   native bar drew a thick strip with arrows between the tabs and the pane at
+   480x300, which is the smallest window the app allows; the row still scrolls
+   with the wheel, a drag or the keyboard. */
+@media (max-width: 720px) {
+  .modal.modal-settings .settings-nav {
+    scrollbar-width: none;
+  }
+
+  .modal.modal-settings .settings-nav::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+}
