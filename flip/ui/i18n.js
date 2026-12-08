@@ -144,7 +144,6 @@
     /* ---- tasks ---- */
     "Drag a card to another day, or use ⋯ to reschedule it without dragging.": "Kéo thẻ sang ngày khác, hoặc dùng ⋯ để đổi ngày.",
     "Subject": "Môn",
-    "All subjects": "Tất cả môn",
     "Hide done": "Ẩn việc đã xong",
     "Week starts Sunday": "Tuần bắt đầu Chủ nhật",
     "Week": "Tuần",
@@ -798,6 +797,20 @@
     "Couldn't connect": "Không kết nối được",
     "Try again": "Thử lại",
     "Connect": "Kết nối",
+    "Edit…": "Sửa…",
+    "Set exact time…": "Đặt giờ chính xác…",
+    "Set date and time…": "Đặt ngày và giờ…",
+    "Add lesson here…": "Thêm tiết học vào đây…",
+    "Delete this lesson?": "Xoá tiết học này?",
+    "Delete this event?": "Xoá sự kiện này?",
+    "Delete": "Xoá",
+    "Mark done": "Đánh dấu đã xong",
+    "Mark not done": "Đánh dấu chưa xong",
+    "Copy of": "Bản sao của",
+    "Task duplicated": "Đã nhân bản việc",
+    "No time": "Không giờ",
+    "Exact time saved": "Đã lưu giờ chính xác",
+    "That time was not saved": "Chưa lưu được giờ",
   };
 
   /* Counts and durations are assembled at runtime, so they need rules. */

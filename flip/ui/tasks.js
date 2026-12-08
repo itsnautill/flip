@@ -350,6 +350,14 @@
     });
     card.appendChild(check);
 
+    /* Right-click opens the same actions as the card's buttons, in one menu. */
+    card.addEventListener("contextmenu", function (event) {
+      var onText = /^(INPUT|TEXTAREA)$/i.test(String(event.target.tagName || ""));
+      if (onText) return;
+      event.preventDefault();
+      openTaskContextMenu(task, event.clientX, event.clientY);
+    });
+
     var body = Board.el("div", "task-body");
     var title = Board.el("div", "task-title", task.title);
     if (task.notes) title.title = task.notes;
@@ -424,6 +432,95 @@
     card.appendChild(body);
 
     return card;
+  }
+
+  /* The right-click menu on a task card: the everyday five. */
+  function openTaskContextMenu(task, x, y) {
+    Board.menu({ x: x, y: y }, [
+      { label: "Edit…", run: function () { openTaskForm(task); } },
+      { label: "Set date and time…", run: function () { openTaskWhenDialog(task); } },
+      {
+        label: task.done ? "Mark not done" : "Mark done",
+        run: function () {
+          Board.action({ kind: "toggleTask", id: task.id }).then(function (ok) {
+            if (ok && window.FlipSound) window.FlipSound.play(task.done ? "uncheck" : "complete");
+          });
+        },
+      },
+      {
+        label: "Duplicate",
+        run: function () {
+          Board.action({
+            kind: "addTask",
+            title: (window.I18n ? window.I18n.t("Copy of") : "Copy of") + " " + task.title,
+            subjectId: task.subjectId || null,
+            date: task.date || null,
+            due: task.due || null,
+            time: task.time || "",
+            notes: task.notes || "",
+            priority: task.priority || null,
+            repeat: task.repeat || null,
+          }).then(function (ok) {
+            if (ok) Board.toast("Task duplicated", "Undo", function () { Board.undo(); });
+          });
+        },
+      },
+      { label: "Delete", danger: true, run: function () { deleteTask(task); } },
+    ]);
+  }
+
+  /* "Set date and time…": the day and the exact minute, without opening the
+     whole task form. Everything else on the task stays as it is. */
+  function openTaskWhenDialog(task) {
+    var body = Board.el("div", "form-grid");
+
+    var dayField = Board.el("label", "field");
+    dayField.appendChild(Board.el("span", "", "Day"));
+    var dayInput = document.createElement("input");
+    dayInput.type = "date";
+    dayInput.value = task.date || "";
+    dayField.appendChild(dayInput);
+    Board.dateField(dayInput);
+    body.appendChild(dayField);
+
+    var timeField = Board.el("label", "field");
+    timeField.appendChild(Board.el("span", "", "Time"));
+    var timeInput = document.createElement("input");
+    timeInput.type = "time";
+    timeInput.value = task.time || "";
+    timeField.appendChild(timeInput);
+    body.appendChild(timeField);
+
+    var clearTime = Board.el("button", "btn small ghost", "No time");
+    clearTime.type = "button";
+    clearTime.addEventListener("click", function () {
+      timeInput.value = "";
+    });
+    body.appendChild(clearTime);
+
+    Board.modal({
+      title: task.title,
+      body: body,
+      saveLabel: "Save",
+      onSave: function () {
+        return Board.action({
+          kind: "updateTask",
+          id: task.id,
+          title: task.title,
+          subjectId: task.subjectId || null,
+          date: dayInput.value || null,
+          due: task.due || null,
+          time: timeInput.value || "",
+          notes: task.notes || "",
+          priority: task.priority || null,
+          repeat: task.repeat || null,
+        }).then(function (ok) {
+          if (ok) Board.toast("Saved", "Undo", function () { Board.undo(); });
+          return ok ? null : "That task was not saved.";
+        });
+      },
+    });
+    dayInput.focus({ preventScroll: true });
   }
 
   /* Mouse-only path for everything the drag handle can do. */

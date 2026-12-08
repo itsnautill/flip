@@ -887,6 +887,18 @@
       cell.addEventListener("click", function () {
         pickEmptyCell(day.key, period.id);
       });
+      cell.addEventListener("contextmenu", function (event) {
+        event.preventDefault();
+        if (subjectPick) return;
+        if (locked) {
+          lockedNotice();
+          return;
+        }
+        Board.menu(
+          { x: event.clientX, y: event.clientY },
+          [{ label: "Add lesson here…", run: function () { openCellEditor(day.key, period.id, null); } }]
+        );
+      });
       cell.addEventListener("keydown", function (event) {
         onCellKey(event, day.key, period.id, null);
       });
@@ -958,7 +970,7 @@
     });
     cell.addEventListener("contextmenu", function (event) {
       event.preventDefault();
-      openCardMenu(cell, day.key, period.id, cellView);
+      openCellContextMenu(event.clientX, event.clientY, day.key, period.id, cellView);
     });
     cell.addEventListener("keydown", function (event) {
       onCellKey(event, day.key, period.id, cellView);
@@ -1284,6 +1296,69 @@
       },
     ];
     Board.menu(anchor, items);
+  }
+
+  /* The right-click menu on a filled cell: the everyday four. The ⋯ button
+     keeps the wider menu, including "Delete subject everywhere". */
+  function openCellContextMenu(x, y, day, periodId, cellView) {
+    if (subjectPick) {
+      if (cellView && cellView.subjectId) endSubjectPick(cellView.subjectId);
+      return;
+    }
+    if (locked) return;
+    var view = Board.view();
+    var period = ((view && view.periods) || []).find(function (row) {
+      return row.id === periodId;
+    });
+    Board.menu({ x: x, y: y }, [
+      { label: "Edit…", run: function () { openCellEditor(day, periodId, cellView); } },
+      {
+        label: "Set exact time…",
+        run: function () {
+          if (!period) return;
+          Board.timeRangeDialog({
+            title: period.label + " · " + dayLabelOf(view, day),
+            startMin: Board.minutesOf(period.start),
+            endMin: Board.minutesOf(period.end),
+            onSave: function (start, end) {
+              return Board.action({
+                kind: "updatePeriod",
+                id: period.id,
+                label: period.label,
+                start: Board.clockText(start),
+                end: Board.clockText(end),
+                isBreak: Boolean(period["break"]),
+                shiftLater: false,
+              }).then(function (ok) {
+                if (ok) Board.toast("Exact time saved", "Undo", stepBack);
+                return ok;
+              });
+            },
+          });
+        },
+      },
+      {
+        label: "Duplicate",
+        run: function () {
+          copySource = { name: cellView.name, room: cellView.room, hue: cellView.hue };
+          brushSubject = null;
+          Board.toast("Tap a cell to place a copy", "Cancel", function () {
+            copySource = null;
+            renderBrush(Board.view() || lastView || { subjects: [] });
+          });
+          renderBrush(Board.view() || lastView || { subjects: [] });
+        },
+      },
+      { label: "Delete", danger: true, run: function () { clearCell(day, periodId); } },
+    ]);
+  }
+
+  /** The day's own heading, for a menu title. */
+  function dayLabelOf(view, dayKey) {
+    var day = ((view && view.days) || []).find(function (entry) {
+      return entry.key === dayKey;
+    });
+    return day ? day.label : dayKey;
   }
 
   /* -------------------------------------------------------------- drag/drop */

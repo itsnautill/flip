@@ -555,12 +555,15 @@
   /**
    * A small menu next to an element: { label, run, danger, confirm } items.
    * On a phone it becomes a bottom sheet. Back closes it before anything else.
+   * An anchor without getBoundingClientRect (a plain {x, y}) opens the menu at
+   * that pointer position instead — the right-click menus use this.
    */
   function menu(anchor, items) {
     closeMenu();
     var layer = el("div", "popover-layer");
     var panel = el("div", "menu popover");
     panel.setAttribute("role", "menu");
+    panel.tabIndex = -1;
 
     var pushed = false;
     try {
@@ -587,13 +590,40 @@
     }
 
     function onOutside(event) {
-      if (!panel.contains(event.target) && !anchor.contains(event.target)) close();
+      if (!panel.contains(event.target) && !(anchor.contains && anchor.contains(event.target))) close();
+    }
+
+    function rows() {
+      return Array.prototype.slice.call(panel.querySelectorAll(".menu-row"));
+    }
+
+    function focusRow(index) {
+      var list = rows();
+      if (!list.length) return;
+      index = (index + list.length) % list.length;
+      list[index].focus({ preventScroll: true });
     }
 
     function onKey(event) {
       if (event.key === "Escape") {
         event.preventDefault();
         close();
+        return;
+      }
+      /* Arrow keys walk the rows, like the import menu and the filter menu. */
+      var index = rows().indexOf(document.activeElement);
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        focusRow(index < 0 ? 0 : index + 1);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        focusRow(index < 0 ? 0 : index - 1);
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        focusRow(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        focusRow(rows().length - 1);
       }
     }
 
@@ -629,10 +659,16 @@
     layer.appendChild(panel);
     document.body.appendChild(layer);
 
-    var rect = anchor.getBoundingClientRect();
+    var rect =
+      typeof anchor.getBoundingClientRect === "function"
+        ? anchor.getBoundingClientRect()
+        : { left: anchor.x, right: anchor.x, top: anchor.y, bottom: anchor.y };
     var width = panel.offsetWidth || 200;
     var height = panel.offsetHeight || 0;
-    var left = Math.min(rect.left, window.innerWidth - width - 12);
+    /* A pointer-anchored menu opens to the right of the pointer, then flips
+       like the element-anchored one, and never leaves the window. */
+    var anchorLeft = typeof anchor.getBoundingClientRect === "function" ? rect.left : rect.right;
+    var left = Math.min(anchorLeft, window.innerWidth - width - 12);
     var top = rect.bottom + 6;
     if (top + height > window.innerHeight - 12) top = Math.max(12, rect.top - height - 6);
     panel.style.left = Math.round(Math.max(12, left)) + "px";
@@ -687,6 +723,109 @@
         opts.onConfirm();
       },
     });
+  }
+
+  /* ------------------------------------------------------- exact time dialog */
+
+  function clockText(minutes) {
+    var value = ((Math.round(minutes) % 1440) + 1440) % 1440;
+    var h = Math.floor(value / 60);
+    var m = value % 60;
+    return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+  }
+
+  function minutesOf(text) {
+    var parts = String(text || "").split(":");
+    var h = Number(parts[0]);
+    var m = Number(parts[1]);
+    if (!isFinite(h) || !isFinite(m) || h > 23 || m > 59) return null;
+    return h * 60 + m;
+  }
+
+  function durationText(startMin, endMin) {
+    var total = Math.max(0, Math.round(endMin - startMin));
+    var hours = Math.floor(total / 60);
+    var mins = total % 60;
+    var parts = [];
+    if (hours) parts.push(I18n.count(hours, "hour", "hours"));
+    if (mins || !hours) parts.push(I18n.count(mins, "minute", "minutes"));
+    return parts.join(" ");
+  }
+
+  /**
+   * The "Set exact time…" dialog: two time inputs at one-minute precision, a
+   * live duration line, and end-after-start validation. opts:
+   *   { title, startMin, endMin, onSave(startMin, endMin) -> Promise }
+   * Enter saves (through the modal), Escape cancels.
+   */
+  function timeRangeDialog(opts) {
+    var body = el("div", "form-grid");
+
+    var times = el("div", "form-row");
+    var startField = el("label", "field");
+    startField.appendChild(el("span", "", "Starts"));
+    var startInput = document.createElement("input");
+    startInput.type = "time";
+    startInput.value = clockText(opts.startMin);
+    startField.appendChild(startInput);
+    var endField = el("label", "field");
+    endField.appendChild(el("span", "", "Ends"));
+    var endInput = document.createElement("input");
+    endInput.type = "time";
+    endInput.value = clockText(opts.endMin);
+    endField.appendChild(endInput);
+    times.appendChild(startField);
+    times.appendChild(endField);
+    body.appendChild(times);
+
+    var error = el("p", "form-error");
+    error.hidden = true;
+    body.appendChild(error);
+    var duration = el("p", "sub", "");
+    body.appendChild(duration);
+
+    function paint() {
+      var start = minutesOf(startInput.value);
+      var end = minutesOf(endInput.value);
+      if (start === null || end === null) {
+        error.textContent = I18n.t("Type a time like 07:50.");
+        error.hidden = false;
+        duration.textContent = "";
+        return;
+      }
+      if (end <= start) {
+        error.textContent = I18n.t("The end time must be after the start.");
+        error.hidden = false;
+        duration.textContent = "";
+        return;
+      }
+      error.hidden = true;
+      duration.textContent = I18n.t("Lasts") + " " + durationText(start, end);
+    }
+
+    startInput.addEventListener("input", paint);
+    startInput.addEventListener("change", paint);
+    endInput.addEventListener("input", paint);
+    endInput.addEventListener("change", paint);
+    paint();
+
+    modal({
+      title: opts.title,
+      body: body,
+      saveLabel: "Save",
+      onSave: function () {
+        var start = minutesOf(startInput.value);
+        var end = minutesOf(endInput.value);
+        if (start === null || end === null || end <= start) {
+          paint();
+          return "That time was not saved - check the times.";
+        }
+        return Promise.resolve(opts.onSave(start, end)).then(function () {
+          return null;
+        });
+      },
+    });
+    startInput.focus({ preventScroll: true });
   }
 
   /* --------------------------------------------------------------- tooltip */
@@ -873,6 +1012,9 @@
     noteCue: noteCue,
     modal: modal,
     menu: menu,
+    timeRangeDialog: timeRangeDialog,
+    clockText: clockText,
+    minutesOf: minutesOf,
     closeModal: closeModal,
     isModalOpen: isModalOpen,
     /** One popstate caused by a dialog or menu closing itself. */
