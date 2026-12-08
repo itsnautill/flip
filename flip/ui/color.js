@@ -300,13 +300,23 @@
       return oklch(l, c, h + (shift || 0));
     }
 
-    var surface = at(dark ? 0.2 : 0.985, dark ? 0.012 : 0.012);
+    /* Violets read as near-black at the chroma every other hue tints with:
+       greens and ambers show their colour while 250-310° stays grey. That
+       band gets roughly triple, plus a push toward magenta, so a dark
+       Lavender keeps its violet instead of fading into navy. */
+    var violet = dark && h >= 250 && h <= 310;
+    var surfaceChroma = violet ? 0.03 : 0.012;
+    var surfaceShift = violet ? 14 : 0;
+
+    var surface = at(dark ? 0.2 : 0.985, dark ? surfaceChroma : 0.012, dark ? surfaceShift : 0);
     /* Dark surfaces need a wider ladder than light ones: on a near-black page a
        3% step is invisible, so each container sits clearly above the last. */
     var levels = dark
       ? [0.245, 0.27, 0.3, 0.335, 0.375]
       : [0.998, 0.972, 0.955, 0.936, 0.916];
-    var levelChroma = dark ? [0.014, 0.016, 0.018, 0.02, 0.022] : [0.006, 0.012, 0.015, 0.018, 0.021];
+    var levelChroma = dark
+      ? (violet ? [0.034, 0.04, 0.046, 0.052, 0.058] : [0.014, 0.016, 0.018, 0.02, 0.022])
+      : [0.006, 0.012, 0.015, 0.018, 0.021];
 
     /* Accent-coloured text has to clear AA against the surface it sits on and
        the soft container behind chips, whatever hue was chosen. Containers are
@@ -338,21 +348,21 @@
 
       "--primary": base.accent,
       "--on-primary": base.ink,
-      "--primary-container": at(dark ? 0.32 : 0.945, dark ? 0.05 : 0.05),
-      "--on-primary-container": at(dark ? 0.9 : 0.28, dark ? 0.045 : 0.055),
-      "--secondary-container": at(dark ? 0.245 : 0.968, dark ? 0.032 : 0.032),
-      "--on-secondary-container": dark ? at(0.9, 0.03) : at(0.33, 0.035),
-      "--tertiary-container": at(dark ? 0.215 : 0.98, dark ? 0.02 : 0.02),
-      "--on-tertiary-container": dark ? at(0.88, 0.02) : at(0.38, 0.025),
+      "--primary-container": at(dark ? 0.32 : 0.945, dark ? 0.05 : 0.05, surfaceShift),
+      "--on-primary-container": at(dark ? 0.9 : 0.28, dark ? 0.045 : 0.055, surfaceShift),
+      "--secondary-container": at(dark ? 0.245 : 0.968, dark ? 0.032 : 0.032, surfaceShift),
+      "--on-secondary-container": dark ? at(0.9, 0.03, surfaceShift) : at(0.33, 0.035),
+      "--tertiary-container": at(dark ? 0.215 : 0.98, dark ? 0.02 : 0.02, surfaceShift),
+      "--on-tertiary-container": dark ? at(0.88, 0.02, surfaceShift) : at(0.38, 0.025),
 
       "--surface": surface,
-      "--surface-dim": at(dark ? 0.145 : 0.925, dark ? 0.012 : 0.015),
-      "--surface-bright": at(dark ? 0.33 : 0.997, dark ? 0.02 : 0.006),
-      "--surface-container-lowest": at(levels[0], levelChroma[0]),
-      "--surface-container-low": at(levels[1], levelChroma[1]),
-      "--surface-container": at(levels[2], levelChroma[2]),
-      "--surface-container-high": at(levels[3], levelChroma[3]),
-      "--surface-container-highest": at(levels[4], levelChroma[4]),
+      "--surface-dim": at(dark ? 0.145 : 0.925, dark ? surfaceChroma : 0.015, surfaceShift),
+      "--surface-bright": at(dark ? 0.33 : 0.997, dark ? 0.02 : 0.006, surfaceShift),
+      "--surface-container-lowest": at(levels[0], levelChroma[0], surfaceShift),
+      "--surface-container-low": at(levels[1], levelChroma[1], surfaceShift),
+      "--surface-container": at(levels[2], levelChroma[2], surfaceShift),
+      "--surface-container-high": at(levels[3], levelChroma[3], surfaceShift),
+      "--surface-container-highest": at(levels[4], levelChroma[4], surfaceShift),
 
       "--on-surface": at(dark ? 0.93 : 0.235, dark ? 0.015 : 0.018),
       "--on-surface-variant": at(dark ? 0.76 : 0.44, dark ? 0.02 : 0.02),
