@@ -212,6 +212,7 @@ pub fn run() {
         focus_main(app);
     }));
 
+
     builder
         .setup(|app| {
             let identifier_dir = app.path().app_config_dir().ok();
@@ -331,6 +332,10 @@ pub fn run() {
             commands::set_zoom,
             commands::set_wash,
             commands::set_discord,
+            commands::set_name_source,
+            commands::set_custom_name,
+            commands::set_name_style,
+            commands::windows_display_name,
             commands::sync_info,
             commands::set_pair_code,
             commands::sync_start,

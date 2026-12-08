@@ -7,6 +7,9 @@
 
   var grid = null;
   var greetEl = null;
+  var greetWord = null;
+  var greetSep = null;
+  var nameEl = null;
   var subEl = null;
   var arrangeBtn = null;
   var resetBtn = null;
@@ -23,6 +26,22 @@
   /* A render is owed whenever state moved while the dashboard was hidden, so
      show() can skip the rebuild when nothing changed since the last one. */
   var dirty = true;
+
+  /* ---- the name after the greeting ---- */
+
+  /* Where the name comes from, as last seen in a snapshot. The Windows name is
+     read once after the first paint and kept here for this run; a failed or
+     empty lookup simply means the greeting has no name. */
+  var nameSource = "windows";
+  var customName = "";
+  var nameStyle = null;
+  var windowsName = null;
+  var windowsAsked = false;
+  var nameSignature = "";
+  /* The wipe belongs to a launch, not to the tab: once it has played, coming
+     back to the dashboard must not replay it. */
+  var nameWiped = false;
+  var wipePending = false;
 
   var DEFAULT_ORDER = ["next", "today", "due", "tasks", "focus", "stats"];
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July",
@@ -686,12 +705,94 @@
     return node;
   }
 
+  /* A name typed by hand, or the Windows account's name, or nothing at all. */
+  function chosenName() {
+    if (nameSource === "custom" && customName) return customName;
+    return windowsName || "";
+  }
+
+  function motionAllowsWipe() {
+    try {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return false;
+      }
+    } catch (_) {
+      /* an old webview without matchMedia still gets the wipe */
+    }
+    return document.documentElement.getAttribute("data-motion") !== "snappy";
+  }
+
+  /* The mask that hides the name before the wipe: a gradient exactly as wide as
+     the name plus its soft edge, parked so the whole thing sits to its left. */
+  function hideName() {
+    if (!nameEl || !nameEl.textContent) return;
+    var width = nameEl.getBoundingClientRect().width;
+    var feather = Math.max(6, width * 0.15);
+    var mask =
+      "linear-gradient(to right, #000 0, #000 calc(100% - " + feather + "px), transparent 100%)";
+    var size = width + feather + "px 100%";
+    var off = -(width + feather) + "px 0";
+    nameEl.style.setProperty("-webkit-mask-image", mask);
+    nameEl.style.setProperty("mask-image", mask);
+    nameEl.style.setProperty("-webkit-mask-size", size);
+    nameEl.style.setProperty("mask-size", size);
+    nameEl.style.setProperty("-webkit-mask-repeat", "no-repeat");
+    nameEl.style.setProperty("mask-repeat", "no-repeat");
+    nameEl.style.setProperty("-webkit-mask-position", off);
+    nameEl.style.setProperty("mask-position", off);
+  }
+
+  /* Wipes the name in from the left once per launch. The mask moves, so a
+     gradient fill sitting behind `background-clip: text` stays exactly where
+     it was painted: it is revealed, never stretched. */
+  function wipeName() {
+    if (nameWiped) return;
+    if (!nameEl || !nameEl.textContent) {
+      /* The board is still arriving: wipe as soon as the name is painted. */
+      wipePending = true;
+      return;
+    }
+    nameWiped = true;
+    wipePending = false;
+    if (!motionAllowsWipe()) {
+      if (window.FlipName) window.FlipName.clearMask(nameEl);
+      return;
+    }
+    var width = nameEl.getBoundingClientRect().width;
+    var feather = Math.max(6, width * 0.15);
+    if (width + feather <= 0) return;
+    hideName();
+    /* One frame with the mask off to the left, so the transition has a start. */
+    void nameEl.offsetWidth;
+    nameEl.style.transition =
+      "mask-position 700ms ease-out, -webkit-mask-position 700ms ease-out";
+    nameEl.style.setProperty("-webkit-mask-position", "0px 0");
+    nameEl.style.setProperty("mask-position", "0px 0");
+    setTimeout(function () {
+      if (window.FlipName) window.FlipName.clearMask(nameEl);
+    }, 760);
+  }
+
+  function paintName() {
+    if (!nameEl || !greetEl) return;
+    var name = chosenName();
+    /* textContent, never HTML: a name is data, and it is never translated. */
+    if (nameEl.textContent !== name) nameEl.textContent = name;
+    greetSep.hidden = !name;
+    greetEl.classList.toggle("has-name", Boolean(name));
+    if (window.FlipName) window.FlipName.paint(nameEl, name ? nameStyle : null);
+    if (!name) return;
+    if (wipePending) wipeName();
+    else if (!nameWiped && motionAllowsWipe()) hideName();
+  }
+
   function fillHeader() {
     if (!boardView) return;
     var date = Board.parseKey(boardView.today);
     var hour = new Date().getHours();
     var greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-    greetEl.textContent = greeting;
+    if (greetWord) greetWord.textContent = greeting;
+    paintName();
 
     var lessons = todayLessons().filter(function (lesson) { return lesson.state !== "break"; });
     var openToday = boardView.tasks.filter(function (task) {
@@ -771,6 +872,20 @@
   function init() {
     grid = document.getElementById("dash-grid");
     greetEl = document.getElementById("dash-greeting");
+    /* The greeting is split once so the name has its own element to style and
+       animate. Without a name the heading reads exactly as it did before. */
+    greetEl.textContent = "";
+    greetWord = el("span", "greet-word");
+    greetSep = el("span", "greet-sep", ", ");
+    greetSep.hidden = true;
+    nameEl = el("span", "greet-name");
+    nameEl.id = "dash-greeting-name";
+    /* User data, not interface copy: the language pass leaves it alone. */
+    nameEl.setAttribute("data-raw", "");
+    greetEl.appendChild(greetWord);
+    greetEl.appendChild(greetSep);
+    greetEl.appendChild(nameEl);
+    greetEl.classList.add("greet-split");
     subEl = document.getElementById("dash-sub");
     arrangeBtn = document.getElementById("dash-arrange");
     resetBtn = document.getElementById("dash-reset");
@@ -818,6 +933,34 @@
     window.addEventListener("resize", applySpans);
 
     if (window.Flip) window.Flip.subscribe(onSnapshot);
+
+    /* The name wipes in 250ms after the opening animation has handed the app
+       over, or after the dashboard appeared if there was no intro to watch. */
+    if (document.documentElement.classList.contains("flip-booting")) {
+      window.addEventListener("flip-booted", function () { setTimeout(wipeName, 250); }, { once: true });
+    } else {
+      setTimeout(wipeName, 250);
+    }
+
+    /* The Windows account name is read once, after the first paint, and kept in
+       memory. Nothing about it is stored, logged or sent anywhere. */
+    function askWindowsName() {
+      if (windowsAsked) return;
+      windowsAsked = true;
+      invoke("windows_display_name")
+        .then(function (name) {
+          windowsName = String(name || "").trim();
+          if (visible && nameSource !== "custom") fillHeader();
+        })
+        .catch(function () {
+          windowsName = "";
+        });
+    }
+    if (window.requestIdleCallback) {
+      window.requestIdleCallback(askWindowsName, { timeout: 1200 });
+    } else {
+      setTimeout(askWindowsName, 350);
+    }
   }
 
   /* The snapshot changes every minute with the clock; redrawing then would
@@ -841,10 +984,21 @@
     if (!next) return;
     snap = next;
     if (next.dashboard) layout = next.dashboard;
+    if (next.nameSource) nameSource = String(next.nameSource);
+    if (typeof next.customName === "string") customName = next.customName;
+    if (next.nameStyle) nameStyle = next.nameStyle;
+    /* A name change repaints the heading only: rebuilding every widget on each
+       colour drag would throw away the dashboard under the cursor. */
+    var nameKey = [nameSource, customName, JSON.stringify(nameStyle || {})].join("|");
+    var nameChanged = nameKey !== nameSignature;
+    nameSignature = nameKey;
     var stamp = stampOf(next);
     var changed = stamp !== signature;
     signature = stamp;
-    if (!changed) return;
+    if (!changed) {
+      if (nameChanged && visible && boardView) fillHeader();
+      return;
+    }
     if (visible) {
       dirty = false;
       render();
@@ -880,6 +1034,14 @@
     refresh: function () {
       dirty = false;
       render();
+    },
+    /* Settings paints a change on the dashboard at once, before the command
+       that saves it has answered. */
+    previewName: function (source, custom, style) {
+      if (typeof source === "string") nameSource = source;
+      if (typeof custom === "string") customName = custom;
+      if (style) nameStyle = style;
+      paintName();
     },
   };
 })();

@@ -55,6 +55,27 @@ pub const SOUND_CUES: [&str; 17] = [
 /// nothing at all.
 pub const STREAK_EFFECTS: [&str; 3] = ["full", "notification", "none"];
 
+/// Where the dashboard greeting takes its name from.
+pub const NAME_SOURCES: [&str; 2] = ["windows", "custom"];
+
+/// How the name is painted: the greeting's own colour, one solid colour, or a
+/// gradient. "default" and an empty solid colour both follow the greeting.
+pub const NAME_FILLS: [&str; 3] = ["default", "solid", "gradient"];
+
+/// The fonts the name can wear, in the order the picker lists them. Only the
+/// bundled ones ship with the app; `default` is Google Sans, the greeting's
+/// own font.
+pub const NAME_FONTS: [&str; 10] = [
+    "default", "consolas", "segoe", "cascadia", "georgia", "pixel", "nunito", "lora",
+    "caveat", "custom",
+];
+
+/// The longest custom name Flip keeps, in characters (not bytes).
+pub const NAME_MAX_CHARS: usize = 24;
+
+/// The two stops a gradient starts with.
+pub const DEFAULT_NAME_STOPS: [&str; 2] = ["#7C5CFF", "#2EC5CE"];
+
 /// Interface zoom, in percent. The window buttons step by ten.
 pub const MIN_ZOOM: u32 = 80;
 pub const MAX_ZOOM: u32 = 160;
@@ -105,6 +126,43 @@ impl Dashboard {
         self.order = order;
         self.hidden.retain(|id| DASH_WIDGETS.contains(&id.as_str()));
         self.hidden.dedup();
+    }
+}
+
+fn default_name_stops() -> Vec<String> {
+    DEFAULT_NAME_STOPS.iter().map(|s| (*s).to_string()).collect()
+}
+
+/// How the name after the greeting is painted. Every value is plain data, so a
+/// hand-edited settings file cannot inject CSS: colours are `#RRGGBB` only and
+/// the font is one of a known set (or a plain family name for `custom`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct NameStyle {
+    /// One of `NAME_FILLS`.
+    pub fill: String,
+    /// Solid colour; empty means "follow the greeting's colour".
+    pub color: String,
+    /// Two or three stops for a gradient, each `#RRGGBB`.
+    pub stops: Vec<String>,
+    /// Gradient angle in degrees, clockwise from the left.
+    pub angle: u32,
+    /// One of `NAME_FONTS`.
+    pub font: String,
+    /// A family name typed by the user, used when `font` is "custom".
+    pub custom_font: String,
+}
+
+impl Default for NameStyle {
+    fn default() -> Self {
+        Self {
+            fill: "default".into(),
+            color: String::new(),
+            stops: default_name_stops(),
+            angle: 90,
+            font: "default".into(),
+            custom_font: String::new(),
+        }
     }
 }
 
@@ -166,6 +224,13 @@ pub struct Settings {
     #[serde(default = "default_true")]
     pub startup_anim: bool,
     pub dashboard: Dashboard,
+    /// Where the greeting's name comes from: one of `NAME_SOURCES`.
+    pub name_source: String,
+    /// The custom name, trimmed to `NAME_MAX_CHARS`. Empty falls back to the
+    /// Windows account name.
+    pub custom_name: String,
+    /// Colours and font for the name after the greeting.
+    pub name_style: NameStyle,
     /// This install's own id, stamped on every board change so a sync can tell
     /// which copy is the newer one.
     pub device_id: String,
@@ -211,6 +276,9 @@ impl Default for Settings {
             timer_focus: true,
             startup_anim: true,
             dashboard: Dashboard::default(),
+            name_source: "windows".into(),
+            custom_name: String::new(),
+            name_style: NameStyle::default(),
             device_id: String::new(),
             sync_code: String::new(),
             peer_code: String::new(),
@@ -268,6 +336,58 @@ pub fn normalise_motion(value: &str) -> String {
         _ => "normal",
     }
     .to_string()
+}
+
+/// `#RRGGBB` only, lower-cased. Anything else is refused, so a hand-edited
+/// settings file cannot put arbitrary CSS into the greeting's style.
+pub fn is_hex_color(value: &str) -> bool {
+    let trimmed = value.trim();
+    trimmed.len() == 7
+        && trimmed.starts_with('#')
+        && trimmed.chars().skip(1).all(|c| c.is_ascii_hexdigit())
+}
+
+/// A name as the greeting shows it: trimmed, and no longer than
+/// `NAME_MAX_CHARS` characters. Empty means "no custom name".
+pub fn normalise_name(value: &str) -> String {
+    value.trim().chars().take(NAME_MAX_CHARS).collect()
+}
+
+/// Repairs every part of a name style. Unknown fills and fonts fall back to the
+/// greeting's own look; a broken colour or stop becomes the default.
+pub fn normalise_name_style(mut style: NameStyle) -> NameStyle {
+    style.fill = match style.fill.trim() {
+        "solid" => "solid",
+        "gradient" => "gradient",
+        _ => "default",
+    }
+    .to_string();
+    style.color = if is_hex_color(&style.color) {
+        style.color.trim().to_ascii_lowercase()
+    } else {
+        String::new()
+    };
+    let mut stops: Vec<String> = style
+        .stops
+        .iter()
+        .filter(|stop| is_hex_color(stop))
+        .map(|stop| stop.trim().to_ascii_lowercase())
+        .take(3)
+        .collect();
+    while stops.len() < 2 {
+        let fallback = DEFAULT_NAME_STOPS[stops.len().min(1)];
+        stops.push(fallback.to_string());
+    }
+    style.stops = stops;
+    style.angle %= 360;
+    let font = style.font.trim().to_string();
+    style.font = if NAME_FONTS.contains(&font.as_str()) {
+        font
+    } else {
+        "default".into()
+    };
+    style.custom_font = style.custom_font.trim().chars().take(64).collect();
+    style
 }
 
 /// Keeps a hue inside the colour wheel; anything else falls back to rust.
@@ -381,6 +501,13 @@ pub fn normalise(mut settings: Settings) -> Settings {
         .unwrap_or_else(|| hue_from_hex(&settings.accent).unwrap_or(DEFAULT_ACCENT_HUE));
     settings.accent_hue = Some(normalise_accent_hue(hue));
     settings.accent.clear();
+    settings.name_source = if settings.name_source.trim().eq_ignore_ascii_case("custom") {
+        "custom".into()
+    } else {
+        "windows".into()
+    };
+    settings.custom_name = normalise_name(&settings.custom_name);
+    settings.name_style = normalise_name_style(settings.name_style.clone());
     settings.install_id = normalise_install_id(&settings.install_id);
     /* Every copy of Flip needs an identity and a pairing code before it can
     sync, so both are made on first use and then kept. */
@@ -460,6 +587,62 @@ mod tests {
         assert_eq!(Settings::default().streak_effects, "full");
         assert_eq!(Settings::default().sound_volume, 100);
         assert!(Settings::default().sound_muted.is_empty());
+    }
+
+    #[test]
+    fn name_settings_keep_their_shape() {
+        let fresh = Settings::default();
+        assert_eq!(fresh.name_source, "windows");
+        assert!(fresh.custom_name.is_empty());
+        assert_eq!(fresh.name_style, NameStyle::default());
+        assert_eq!(fresh.name_style.stops.len(), 2);
+
+        let repaired = normalise(Settings {
+            name_source: "  CUSTOM ".into(),
+            custom_name: "  Nguyễn Thị Ánh  ".into(),
+            name_style: NameStyle {
+                fill: "rainbow".into(),
+                color: "red; background: url(x)".into(),
+                stops: vec!["#112233".into(), "nope".into(), "#445566".into(), "#778899".into()],
+                angle: 725,
+                font: "comic sans".into(),
+                custom_font: "  My Family  ".into(),
+            },
+            ..Settings::default()
+        });
+        assert_eq!(repaired.name_source, "custom");
+        assert_eq!(repaired.custom_name, "Nguyễn Thị Ánh");
+        assert_eq!(repaired.name_style.fill, "default");
+        assert!(repaired.name_style.color.is_empty());
+        assert_eq!(repaired.name_style.stops, vec!["#112233", "#445566", "#778899"]);
+        assert_eq!(repaired.name_style.angle, 5);
+        assert_eq!(repaired.name_style.font, "default");
+        assert_eq!(repaired.name_style.custom_font, "My Family");
+    }
+
+    #[test]
+    fn a_long_custom_name_is_cut_at_the_limit() {
+        let long = "a".repeat(40);
+        assert_eq!(normalise_name(&long).chars().count(), NAME_MAX_CHARS);
+        assert_eq!(normalise_name("   "), "");
+        assert_eq!(normalise_name(" Ánh "), "Ánh");
+        assert!(is_hex_color("#4f7f8c"));
+        assert!(is_hex_color(" #4F7F8C "));
+        assert!(!is_hex_color("#4f7f8"));
+        assert!(!is_hex_color("4f7f8c"));
+    }
+
+    /// Files from before the greeting had a name must still load, and pick up
+    /// the new defaults without being changed by hand.
+    #[test]
+    fn an_old_settings_file_gets_the_new_name_defaults() {
+        let old = r#"{"version":3,"language":"vi","use12h":true}"#;
+        let settings: Settings = serde_json::from_str(old).expect("old settings still load");
+        let normalised = normalise(settings);
+        assert_eq!(normalised.name_source, "windows");
+        assert_eq!(normalised.name_style.fill, "default");
+        assert_eq!(normalised.name_style.font, "default");
+        assert_eq!(normalised.custom_name, "");
     }
 
     #[test]

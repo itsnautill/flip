@@ -444,6 +444,93 @@ pub fn set_discord(core: State<'_, SharedCore>, enabled: bool) -> Snapshot {
     change(&core, |s| s.discord = enabled)
 }
 
+/// "windows" reads the account's display name; "custom" uses the typed one.
+#[tauri::command]
+pub fn set_name_source(core: State<'_, SharedCore>, source: String) -> Snapshot {
+    change(&core, |s| s.name_source = source)
+}
+
+/// The typed name. Trimmed and cut to 24 characters by `normalise`; empty
+/// quietly falls back to the Windows name.
+#[tauri::command]
+pub fn set_custom_name(core: State<'_, SharedCore>, name: String) -> Snapshot {
+    change(&core, |s| s.custom_name = name)
+}
+
+/// Colours, angle and font for the name after the greeting.
+#[tauri::command]
+pub fn set_name_style(
+    core: State<'_, SharedCore>,
+    style: crate::settings::NameStyle,
+) -> Snapshot {
+    change(&core, |s| s.name_style = style)
+}
+
+/// The Windows account's display name, for the dashboard greeting. The page
+/// asks for this once after its first paint and keeps it in memory; nothing is
+/// stored, logged or sent anywhere.
+#[tauri::command]
+pub fn windows_display_name() -> String {
+    platform_display_name()
+}
+
+#[cfg(windows)]
+fn platform_display_name() -> String {
+    use std::ptr;
+
+    /// `EXTENDED_NAME_FORMAT::NameDisplay`: "Jeff Smith", not `JSmith`.
+    const NAME_DISPLAY: u32 = 3;
+    /// BOOLEAN from secext.h: nonzero on success.
+    type Boolean = u8;
+
+    /* Declared here rather than through a whole Win32 bindings crate: this is
+       the one call Flip needs, and it lives in secur32.dll. */
+    #[link(name = "secur32")]
+    extern "system" {
+        fn GetUserNameExW(format: u32, buffer: *mut u16, size: *mut u32) -> Boolean;
+    }
+
+    /* The first call, with no buffer, only reports how long the name is. */
+    let mut size: u32 = 0;
+    unsafe {
+        GetUserNameExW(NAME_DISPLAY, ptr::null_mut(), &mut size);
+    }
+    if size == 0 {
+        return fallback_display_name();
+    }
+    let mut buffer = vec![0u16; size as usize];
+    let ok = unsafe { GetUserNameExW(NAME_DISPLAY, buffer.as_mut_ptr(), &mut size) };
+    if ok == 0 {
+        return fallback_display_name();
+    }
+    let len = buffer.iter().position(|&c| c == 0).unwrap_or(buffer.len());
+    let name = String::from_utf16_lossy(&buffer[..len]).trim().to_string();
+    if name.is_empty() {
+        fallback_display_name()
+    } else {
+        name
+    }
+}
+
+#[cfg(not(windows))]
+fn platform_display_name() -> String {
+    fallback_display_name()
+}
+
+/// The account name from the environment, for when the display-name lookup is
+/// not available or answers nothing.
+fn fallback_display_name() -> String {
+    for key in ["USERNAME", "USER", "LOGNAME"] {
+        if let Ok(value) = std::env::var(key) {
+            let trimmed = value.trim().to_string();
+            if !trimmed.is_empty() {
+                return trimmed;
+            }
+        }
+    }
+    String::new()
+}
+
 /// Steps the interface zoom and tells the window about it straight away.
 #[tauri::command]
 pub fn set_zoom(app: AppHandle, core: State<'_, SharedCore>, percent: i32) -> Snapshot {

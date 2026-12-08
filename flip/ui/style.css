@@ -190,6 +190,20 @@ textarea {
   box-shadow: var(--shadow-sm);
 }
 
+/* Title entry: one tab stands in for both timetable modes, so it wears the
+   glyph of whichever mode is on screen. */
+.tab .icon-cal {
+  display: none;
+}
+
+.tab.shows-calendar .icon-tt {
+  display: none;
+}
+
+.tab.shows-calendar .icon-cal {
+  display: inline;
+}
+
 .chrome-right {
   margin-left: auto;
   display: flex;
@@ -318,15 +332,18 @@ textarea {
   backface-visibility: hidden;
 }
 
-.top,
-.flap-top {
+/* Scoped to the clock card: bare ".top"/".bottom" once leaked the card
+   gradient onto anything else carrying those classes (the calendar's
+   resize grips), painting a stray strip on every block edge. */
+.card .top,
+.card .flap-top {
   top: 0;
   border-radius: var(--r) var(--r) 0 0;
   background: linear-gradient(var(--card-top-a), var(--card-top-b));
 }
 
-.bottom,
-.flap-bottom {
+.card .bottom,
+.card .flap-bottom {
   bottom: 0;
   border-radius: 0 0 var(--r) var(--r);
   background: linear-gradient(var(--card-bottom-a), var(--card-bottom-b));
@@ -350,13 +367,13 @@ textarea {
   transition: color .2s ease, opacity .2s ease;
 }
 
-.top .d,
-.flap-top .d {
+.card .top .d,
+.card .flap-top .d {
   top: 0;
 }
 
-.bottom .d,
-.flap-bottom .d {
+.card .bottom .d,
+.card .flap-bottom .d {
   bottom: 0;
 }
 

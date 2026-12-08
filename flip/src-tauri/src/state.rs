@@ -69,6 +69,12 @@ pub struct Snapshot {
     pub timer_focus: bool,
     /// Widget order and visibility for the dashboard.
     pub dashboard: Dashboard,
+    /// Where the greeting's name comes from: "windows" or "custom".
+    pub name_source: String,
+    /// The trimmed custom name; empty falls back to the Windows one.
+    pub custom_name: String,
+    /// Colours and font for the name after the greeting.
+    pub name_style: crate::settings::NameStyle,
     /// True while the running countdown is a focus session.
     pub focus_active: bool,
 }
@@ -188,6 +194,9 @@ impl Core {
             focus_secs: self.settings.focus_secs,
             timer_focus: self.settings.timer_focus,
             dashboard: self.settings.dashboard.clone(),
+            name_source: self.settings.name_source.clone(),
+            custom_name: self.settings.custom_name.clone(),
+            name_style: self.settings.name_style.clone(),
             focus_active: self.focus_target.is_some(),
         }
     }

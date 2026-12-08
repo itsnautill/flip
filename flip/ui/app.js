@@ -1115,6 +1115,369 @@
       )
     );
 
+    /* ---- appearance > name ---- */
+
+    /* The name after the greeting. A style is normalised through `nameStyleOf`
+       before anything paints or saves it, so a half-edited control can never
+       reach the Rust side with a value it would reject. Every save also paints
+       the dashboard at once through `previewName`, so the change is visible
+       while the command is still in flight. */
+    function nameStyleOf(raw) {
+      var fn = window.FlipName;
+      var style = raw && typeof raw === "object" ? raw : {};
+      var fill =
+        style.fill === "solid" || style.fill === "gradient" ? style.fill : "default";
+      return {
+        fill: fill,
+        color: fn && fn.isHex(style.color) ? String(style.color).toLowerCase() : "",
+        stops: fn ? fn.stopsOf(style) : ["#7c5cff", "#2ec5ce"],
+        angle: fn ? fn.angleOf(style) : 90,
+        font: fn ? fn.font(style.font).id : "default",
+        customFont: fn ? fn.customFamily(style.customFont) : "",
+      };
+    }
+
+    var nameState = {
+      source: snap.nameSource === "custom" ? "custom" : "windows",
+      custom: String(snap.customName || ""),
+      style: nameStyleOf(snap.nameStyle),
+    };
+    var nameSection = Board.el("div", "name-section");
+    var namePreviewName = null;
+    appearancePane.appendChild(Board.el("h3", "", "Name"));
+    appearancePane.appendChild(nameSection);
+
+    /* The greeting falls back to the Windows account's name, so the preview
+       needs it too. Read once per dialog; nothing is stored. */
+    var nameWindows = "";
+    invoke("windows_display_name")
+      .then(function (value) {
+        nameWindows = String(value || "").trim();
+        paintNamePreview();
+      })
+      .catch(function () {});
+
+    function nameShown() {
+      if (nameState.source === "custom" && nameState.custom) return nameState.custom;
+      return nameWindows;
+    }
+
+    function paintNamePreview() {
+      if (!namePreviewName || !window.FlipName) return;
+      window.FlipName.paint(namePreviewName, nameState.style);
+      namePreviewName.textContent = nameShown() || "Your name";
+    }
+
+    function previewNameChange() {
+      if (window.Dashboard) {
+        window.Dashboard.previewName(
+          nameState.source,
+          nameState.custom,
+          JSON.parse(JSON.stringify(nameState.style))
+        );
+      }
+      paintNamePreview();
+    }
+
+    function saveNameStyle() {
+      previewNameChange();
+      invoke("set_name_style", { style: nameState.style })
+        .then(render)
+        .catch(function (err) {
+          console.error("flip: set_name_style failed", err);
+        });
+    }
+
+    function nameFontLabel(id) {
+      var choice = window.FlipName.font(id);
+      return window.I18n ? window.I18n.t(choice.label) : choice.label;
+    }
+
+    /* A colour square: live while dragged, saved when it settles. */
+    function nameSwatch(value, onPick) {
+      var input = document.createElement("input");
+      input.type = "color";
+      input.className = "name-swatch";
+      input.value = window.FlipName.isHex(value) ? value : "#7c5cff";
+      input.addEventListener("input", function () {
+        onPick(input.value.toLowerCase(), false);
+      });
+      input.addEventListener("change", function () {
+        onPick(input.value.toLowerCase(), true);
+      });
+      return input;
+    }
+
+    function buildNameSection() {
+      if (!window.FlipName) return;
+      nameSection.textContent = "";
+
+      nameSection.appendChild(
+        settingRow(
+          "Name source",
+          segControl(
+            "Name source",
+            [["windows", "Use Windows name"], ["custom", "Custom name"]],
+            nameState.source,
+            function (value) {
+              nameState.source = value;
+              previewNameChange();
+              invoke("set_name_source", { source: value })
+                .then(render)
+                .catch(function (err) {
+                  console.error("flip: set_name_source failed", err);
+                });
+            }
+          ),
+          "Windows shows the name of the account Flip is running under. Custom uses the name you type."
+        )
+      );
+
+      var nameInput = document.createElement("input");
+      nameInput.type = "text";
+      nameInput.className = "name-input";
+      nameInput.maxLength = 24;
+      nameInput.value = nameState.custom;
+      nameInput.placeholder = "Your name";
+      nameInput.setAttribute("aria-label", "Your name");
+      nameInput.addEventListener("input", function () {
+        nameState.custom = nameInput.value.trim().slice(0, 24);
+        previewNameChange();
+      });
+      nameInput.addEventListener("change", function () {
+        nameInput.value = nameState.custom;
+        invoke("set_custom_name", { name: nameState.custom })
+          .then(render)
+          .catch(function (err) {
+            console.error("flip: set_custom_name failed", err);
+          });
+      });
+      nameSection.appendChild(
+        settingRow(
+          "Custom name",
+          nameInput,
+          "Trimmed, up to 24 characters. Empty falls back to the Windows name."
+        )
+      );
+
+      nameSection.appendChild(
+        settingRow(
+          "Name colour",
+          segControl(
+            "Name colour",
+            [["default", "Default"], ["solid", "Solid"], ["gradient", "Gradient"]],
+            nameState.style.fill,
+            function (value) {
+              nameState.style.fill = value;
+              buildNameSection();
+              saveNameStyle();
+            }
+          ),
+          "Default follows the greeting's own colour."
+        )
+      );
+
+      if (nameState.style.fill === "solid") {
+        var solidRow = Board.el("div", "name-fill");
+        solidRow.appendChild(
+          nameSwatch(nameState.style.color, function (value, final) {
+            nameState.style.color = value;
+            previewNameChange();
+            if (final) saveNameStyle();
+          })
+        );
+        nameSection.appendChild(solidRow);
+      } else if (nameState.style.fill === "gradient") {
+        nameSection.appendChild(nameGradientBlock());
+      }
+
+      var fontWrap = Board.el("div", "name-font");
+      var fontBtn = Board.el("button", "name-font-btn", nameFontLabel(nameState.style.font));
+      fontBtn.type = "button";
+      fontBtn.setAttribute("aria-haspopup", "listbox");
+      fontBtn.setAttribute("aria-expanded", "false");
+      var fontMenu = Board.el("div", "name-font-menu");
+      fontMenu.setAttribute("role", "listbox");
+      fontMenu.setAttribute("aria-label", "Name font options");
+      fontMenu.hidden = true;
+      window.FlipName.fonts.forEach(function (choice) {
+        var item = Board.el("button", "", nameFontLabel(choice.id));
+        item.type = "button";
+        item.setAttribute("role", "option");
+        item.setAttribute("aria-selected", String(choice.id === nameState.style.font));
+        item.style.fontFamily = choice.family || "var(--font-ui)";
+        item.addEventListener("click", function () {
+          closeFontMenu();
+          if (nameState.style.font === choice.id) return;
+          nameState.style.font = choice.id;
+          buildNameSection();
+          saveNameStyle();
+        });
+        fontMenu.appendChild(item);
+      });
+      function openFontMenu() {
+        fontMenu.hidden = false;
+        fontBtn.setAttribute("aria-expanded", "true");
+        document.addEventListener("pointerdown", onDocPointer, true);
+        document.addEventListener("keydown", onDocKey, true);
+      }
+      function closeFontMenu() {
+        if (fontMenu.hidden) return;
+        fontMenu.hidden = true;
+        fontBtn.setAttribute("aria-expanded", "false");
+        document.removeEventListener("pointerdown", onDocPointer, true);
+        document.removeEventListener("keydown", onDocKey, true);
+      }
+      function onDocPointer(event) {
+        if (!fontWrap.contains(event.target)) closeFontMenu();
+      }
+      function onDocKey(event) {
+        if (event.key !== "Escape") return;
+        closeFontMenu();
+        event.stopPropagation();
+      }
+      fontBtn.addEventListener("click", function () {
+        if (fontMenu.hidden) openFontMenu();
+        else closeFontMenu();
+      });
+      fontWrap.appendChild(fontBtn);
+      fontWrap.appendChild(fontMenu);
+      nameSection.appendChild(
+        settingRow(
+          "Name font",
+          fontWrap,
+          "Every option is drawn in its own face. Pixel and Handwriting have no Vietnamese letters, so those letters fall back to the greeting's font."
+        )
+      );
+
+      if (nameState.style.font === "custom") {
+        var customInput = document.createElement("input");
+        customInput.type = "text";
+        customInput.className = "name-input";
+        customInput.value = nameState.style.customFont;
+        customInput.placeholder = "e.g. Bahnschrift";
+        customInput.setAttribute("aria-label", "Installed font name");
+        customInput.addEventListener("change", function () {
+          nameState.style.customFont = window.FlipName.customFamily(customInput.value);
+          customInput.value = nameState.style.customFont;
+          saveNameStyle();
+        });
+        nameSection.appendChild(
+          settingRow(
+            "Installed font name",
+            customInput,
+            "Type the exact name of a font installed on this computer. A missing font falls back to the greeting's own."
+          )
+        );
+      }
+
+      var previewBox = Board.el("div", "name-preview");
+      previewBox.appendChild(Board.el("div", "name-preview-label", "Live preview"));
+      var previewLine = Board.el("div", "name-preview-line");
+      namePreviewName = Board.el("span", "name-preview-name");
+      previewLine.appendChild(namePreviewName);
+      previewBox.appendChild(previewLine);
+      nameSection.appendChild(previewBox);
+
+      var resetButton = Board.el("button", "name-reset", "Reset to default");
+      resetButton.type = "button";
+      resetButton.addEventListener("click", function () {
+        nameState = { source: "windows", custom: "", style: nameStyleOf(null) };
+        buildNameSection();
+        previewNameChange();
+        invoke("set_name_source", { source: "windows" }).catch(function () {});
+        invoke("set_custom_name", { name: "" }).catch(function () {});
+        saveNameStyle();
+      });
+      nameSection.appendChild(resetButton);
+
+      paintNamePreview();
+    }
+
+    function nameGradientBlock() {
+      var box = Board.el("div", "name-grad");
+
+      nameState.style.stops.forEach(function (stop, index) {
+        var row = Board.el("div", "name-grad-row");
+        row.appendChild(Board.el("span", "", "Gradient stop"));
+        row.appendChild(
+          nameSwatch(stop, function (value, final) {
+            nameState.style.stops[index] = value;
+            previewNameChange();
+            if (final) saveNameStyle();
+          })
+        );
+        box.appendChild(row);
+      });
+
+      var toggle = Board.el(
+        "button",
+        "name-reset",
+        nameState.style.stops.length > 2 ? "Remove the third stop" : "Add a third stop"
+      );
+      toggle.type = "button";
+      toggle.addEventListener("click", function () {
+        if (nameState.style.stops.length > 2) {
+          nameState.style.stops = nameState.style.stops.slice(0, 2);
+        } else {
+          nameState.style.stops = nameState.style.stops
+            .slice(0, 2)
+            .concat([nameState.style.stops[1]]);
+        }
+        buildNameSection();
+        saveNameStyle();
+      });
+      box.appendChild(toggle);
+
+      var angleRow = Board.el("div", "name-grad-row");
+      angleRow.appendChild(Board.el("span", "", "Angle"));
+      var angle = document.createElement("input");
+      angle.type = "range";
+      angle.min = "0";
+      angle.max = "359";
+      angle.step = "1";
+      angle.value = String(nameState.style.angle);
+      angle.setAttribute("aria-label", "Gradient angle");
+      var angleValue = Board.el("span", "name-angle-value", nameState.style.angle + "°");
+      angle.addEventListener("input", function () {
+        nameState.style.angle = Number(angle.value) || 0;
+        angleValue.textContent = angle.value + "°";
+        previewNameChange();
+      });
+      angle.addEventListener("change", function () {
+        saveNameStyle();
+      });
+      angleRow.appendChild(angle);
+      angleRow.appendChild(angleValue);
+      box.appendChild(angleRow);
+
+      box.appendChild(Board.el("div", "sub", "Presets"));
+      var presets = Board.el("div", "name-presets");
+      window.FlipName.presets.forEach(function (preset) {
+        var button = Board.el("button", "name-preset");
+        button.type = "button";
+        button.title = preset.name;
+        button.setAttribute("aria-label", preset.name);
+        button.style.background = window.FlipName.gradient({
+          fill: "gradient",
+          stops: preset.stops,
+          angle: preset.angle,
+        });
+        button.addEventListener("click", function () {
+          nameState.style.stops = preset.stops.slice();
+          nameState.style.angle = preset.angle;
+          buildNameSection();
+          saveNameStyle();
+        });
+        presets.appendChild(button);
+      });
+      box.appendChild(presets);
+
+      return box;
+    }
+
+    buildNameSection();
+
     /* ---- sounds ---- */
 
     soundsPane.appendChild(Board.el("h3", "", "Volume"));
@@ -1327,6 +1690,25 @@
           }
         ),
         "Open the calendar with a Calendar tab, or by clicking the Timetable title. The other way is switched off."
+      )
+    );
+
+    generalPane.appendChild(
+      settingRow(
+        "Snap to",
+        segControl(
+          "Snap to",
+          [["1", "1 min"], ["5", "5 min"], ["10", "10 min"], ["15", "15 min"]],
+          calendarSnapChoice(),
+          function (value) {
+            try {
+              window.localStorage.setItem("flip.calendarSnap", value);
+            } catch (_) {
+              /* private window: the choice lasts for this session */
+            }
+          }
+        ),
+        "The step dragging and resizing snap to in the Calendar. Hold Alt while dragging to place a block at the exact minute."
       )
     );
 
@@ -2410,6 +2792,16 @@
 
   layoutChrome();
   window.addEventListener("resize", layoutChrome);
+  /* The drag snap step the Calendar uses; the same list calendar.js reads. */
+  function calendarSnapChoice() {
+    try {
+      var value = Number(window.localStorage.getItem("flip.calendarSnap"));
+      return [1, 5, 10, 15].indexOf(value) >= 0 ? String(value) : "15";
+    } catch (_) {
+      return "15";
+    }
+  }
+
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutChrome);
 
   /* Switching schedule mode moves the active tab from Timetable to Calendar
