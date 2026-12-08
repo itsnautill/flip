@@ -2373,23 +2373,38 @@
     master.gain.setTargetAtTime(volumeLevel(), ctx.currentTime, 0.02);
   }
 
-  function ensureAudio() {
-    if (!ctx) {
-      try {
-        ctx = new (window.AudioContext || window.webkitAudioContext)();
-        master = ctx.createGain();
-        master.gain.value = volumeLevel();
-        master.connect(ctx.destination);
-      } catch (_) {
-        ctx = null;
-        master = null;
-      }
+  /* Opening the output device is the expensive part (a few hundred ms on
+     Windows), and it used to happen inside whichever click played the first
+     cue. It is built once, while the app is idle after the opening, so the
+     first sound is just a sound. */
+  function createAudio() {
+    if (ctx) return;
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain();
+      master.gain.value = volumeLevel();
+      master.connect(ctx.destination);
+    } catch (_) {
+      ctx = null;
+      master = null;
     }
+  }
+
+  function ensureAudio() {
+    createAudio();
     if (ctx && ctx.state === "suspended") ctx.resume();
     /* Not every cue at once: decoding the whole set on the first sound is what
        made a cold start stutter behind the opening animation. */
     schedulePriming();
   }
+
+  window.addEventListener("flip-booted", function () {
+    var warm = function () {
+      createAudio();
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 2000 });
+    else setTimeout(warm, 1200);
+  });
 
   /* The cues ship as recordings in `sfx/`. Each is decoded once and kept, so
      the second play of a cue never touches the disk again. */
