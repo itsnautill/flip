@@ -2252,7 +2252,18 @@
   var desktopNav = window.matchMedia("(min-width: 840px)");
   var chromeColumn = { left: 0, right: 0, padLeft: 22, padRight: 22, gutter: 0 };
 
+  var measuredColumn = "";
+
   function columnOf(view) {
+    /* The paddings and the scrollbar gutter are the same for every page that
+       has a title block, and neither moves unless the window does. Measuring
+       again on every tab switch forced a full layout of the view that was just
+       shown - the most expensive thing a switch did. */
+    var key =
+      (view.id || "view") + "|" + document.documentElement.clientWidth + "|" +
+      window.innerWidth + "|" + desktopNav.matches;
+    if (key === measuredColumn) return;
+    measuredColumn = key;
     var styles = getComputedStyle(view);
     var padLeft = parseFloat(styles.paddingLeft);
     var padRight = parseFloat(styles.paddingRight);
