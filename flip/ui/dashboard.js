@@ -734,8 +734,20 @@
     });
   }
 
+  /* The minute a screenful was built for. The ticker exists to turn the date,
+     the greeting and "now" over; inside the same minute nothing it draws is
+     different, so a whole rebuild of every widget is wasted work. */
+  var paintedMinute = -1;
+
+  function minuteKey() {
+    var now = new Date();
+    return now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate() + " " +
+      now.getHours() + ":" + now.getMinutes();
+  }
+
   function render() {
     if (!grid) return;
+    paintedMinute = minuteKey();
     var order = currentOrder();
     var hidden = hiddenList();
     var shown = order.filter(function (id) {
@@ -847,8 +859,12 @@
     if (dirty) {
       dirty = false;
       render();
+    } else if (minuteKey() !== paintedMinute) {
+      render();
     }
-    ticker = setInterval(render, 30000);
+    ticker = setInterval(function () {
+      if (minuteKey() !== paintedMinute) render();
+    }, 30000);
   }
 
   function hide() {
