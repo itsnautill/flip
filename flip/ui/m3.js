@@ -63,6 +63,7 @@
     this.amp = opts.amplitude == null ? 3 : opts.amplitude;
     this.wavelength = opts.wavelength == null ? 32 : opts.wavelength;
     this.width = 0;
+    this.lastRailWidth = -1;
     this.indeterminate = false;
     this.shown = -1;
     this.pathAmp = -1;
@@ -128,6 +129,11 @@
     var self = this;
     this.resize = function () {
       var railWidth = rail.clientWidth || 0;
+      /* A ResizeObserver also fires when the rail is only re-laid out, so the
+         same width arrived again after every tab switch and rebuilt the same
+         path. Only a new width needs new geometry. */
+      if (railWidth === self.lastRailWidth) return;
+      self.lastRailWidth = railWidth;
       /* The geometry stops where the wave stops: before the end slot. */
       self.width = Math.max(0, railWidth - self.endSlot - self.endGap);
       self.build();
