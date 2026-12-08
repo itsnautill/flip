@@ -177,6 +177,16 @@
     var w = this.width;
     var stroke = this.stroke;
 
+    /* The wave hosts live inside subtrees that MutationObservers watch, and
+       a redraw writes style attributes; redrawing the same progress would
+       re-arm those observers forever. Only real changes reach the DOM. */
+    var ampKey = reduced() ? 0 : 1;
+    if (shown === this.drawnShown && w === this.drawnWidth && this.indeterminate === this.drawnIndeterminate && ampKey === this.drawnAmpKey) return;
+    this.drawnShown = shown;
+    this.drawnWidth = w;
+    this.drawnIndeterminate = this.indeterminate;
+    this.drawnAmpKey = ampKey;
+
     /* Flat only at 0%: a finished bar keeps its wave and swaps the end dot for
        a check, so 100% does not read as an empty track. */
     var ease = this.indeterminate ? 1 : Math.min(1, Math.max(0, shown) / 0.08);
@@ -668,7 +678,11 @@
     var board = document.getElementById("task-board");
     if (!board) return;
 
+    /* The board's own observer also sees what this paint writes, so every
+       write here must be one that changed something: an unchanged text node
+       or class would re-arm the observer and repaint every frame forever. */
     function paint() {
+      if (board.hidden || !board.isConnected) return;
       Array.prototype.forEach.call(board.querySelectorAll(".day-col"), function (column) {
         var total = column.querySelectorAll(".task").length;
         var done = column.querySelectorAll(".task.done").length;
@@ -691,7 +705,8 @@
           count.className = "day-count";
           head.appendChild(count);
         }
-        if (count) count.textContent = total ? done + " done" : "";
+        var label = total ? done + " done" : "";
+        if (count && count.textContent !== label) count.textContent = label;
 
         /* Past days fade; today stays full. */
         var date = column.getAttribute("data-date");
@@ -921,6 +936,9 @@
     if (!tasks || !board) return;
 
     function paint() {
+      /* Same rule as the day waves: the observer watches this subtree, so a
+         write that changes nothing would repaint the board every frame. */
+      if (board.hidden || !board.isConnected) return;
       var boardVisible = !board.hidden;
       var total = board.querySelectorAll(".task").length;
       var done = board.querySelectorAll(".task.done").length;
@@ -936,7 +954,7 @@
         else board.parentNode.insertBefore(strip, board);
       }
       strip.hidden = !boardVisible;
-      strip.textContent =
+      var text =
         todayLeft +
         (todayLeft === 1 ? " task left today" : " tasks left today") +
         " · " +
@@ -944,6 +962,7 @@
         " of " +
         total +
         " done this week";
+      if (strip.textContent !== text) strip.textContent = text;
 
       /* Long titles get their full text on hover instead of a third line. */
       Array.prototype.forEach.call(board.querySelectorAll(".task-title"), function (title) {
