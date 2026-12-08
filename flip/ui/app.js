@@ -2398,13 +2398,28 @@
     schedulePriming();
   }
 
-  window.addEventListener("flip-booted", function () {
-    var warm = function () {
+  /* Opening the device at boot kept a silent audio process alive for as long as
+     the app sat untouched, which is most of its life here. The window is used
+     long before it is clicked, so the device opens on the first sign of use and
+     the first cue still finds it ready. */
+  (function warmAudioOnUse() {
+    var armed = false;
+
+    function warm() {
+      if (armed) return;
+      armed = true;
+      window.removeEventListener("pointermove", warm, true);
+      window.removeEventListener("pointerdown", warm, true);
+      window.removeEventListener("keydown", warm, true);
       createAudio();
-    };
-    if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 2000 });
-    else setTimeout(warm, 1200);
-  });
+    }
+
+    window.addEventListener("flip-booted", function () {
+      window.addEventListener("pointermove", warm, true);
+      window.addEventListener("pointerdown", warm, true);
+      window.addEventListener("keydown", warm, true);
+    });
+  })();
 
   /* The cues ship as recordings in `sfx/`. Each is decoded once and kept, so
      the second play of a cue never touches the disk again. */
