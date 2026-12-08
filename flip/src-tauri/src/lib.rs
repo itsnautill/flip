@@ -212,6 +212,30 @@ pub fn run() {
         focus_main(app);
     }));
 
+    /* The WebView2 default menu (Back, Refresh, Inspect) has no place in a
+       release build: the app's own right-click menus replace it. Text fields
+       keep the native copy/paste menu, and a dev build keeps the default menu
+       for inspection. The page's own contextmenu handlers run after this and
+       open the Flip menus; this only removes the native fallback. */
+    #[cfg(all(desktop, not(debug_assertions)))]
+    let builder = builder.on_page_load(|webview, payload| {
+        if payload.event() != tauri::webview::PageLoadEvent::Finished {
+            return;
+        }
+        let _ = webview.eval(
+            "document.addEventListener('contextmenu', function (event) {\
+              var node = event.target;\
+              var editable = node && (node.isContentEditable ||\
+                /^(input|textarea|select)$/i.test(node.tagName));\
+              if (editable) return;\
+              event.preventDefault();\
+            }, true);",
+        );
+    });
+    /* Keep the hook chain the same shape in dev builds; the default menu
+       stays there. */
+    #[cfg(any(not(desktop), debug_assertions))]
+    let builder = builder.on_page_load(|_webview, _payload| {});
 
     builder
         .setup(|app| {
