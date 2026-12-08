@@ -33,6 +33,244 @@
 
   var DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+  /* ------------------------------------------------------ timetable / calendar */
+
+  /* The Timetable screen has two modes: the week grid and the month calendar.
+     The choice is a setting (Settings > General > Default schedule view) kept
+     in localStorage, so it survives a restart without a round trip. How the
+     calendar is reached is a second setting: a Calendar tab in the nav, or
+     clicking the screen title (ENTRY_KEY). */
+  var MODE_KEY = "flip.scheduleView";
+  var DEFAULT_KEY = "flip.defaultScheduleView";
+  var ENTRY_KEY = "flip.calendarEntry";
+  var ZOOM_KEY = "flip.timetableZoom";
+
+  function savedMode() {
+    try {
+      return window.localStorage.getItem(MODE_KEY) === "calendar" ? "calendar" : "timetable";
+    } catch (_) {
+      return "timetable";
+    }
+  }
+
+  /** The mode the Timetable tab opens with: the "Default schedule view"
+      setting. Manual switches move the screen, never this value. Older
+      installs kept the choice in MODE_KEY; that seeds the default once. */
+  function savedDefault() {
+    try {
+      var stored = window.localStorage.getItem(DEFAULT_KEY);
+      if (stored === "calendar" || stored === "timetable") return stored;
+    } catch (_) {
+      /* private window: fall through to the old key, then the grid */
+    }
+    return savedMode();
+  }
+
+  function saveDefault(value) {
+    try {
+      window.localStorage.setItem(
+        DEFAULT_KEY,
+        value === "calendar" ? "calendar" : "timetable"
+      );
+    } catch (_) {
+      /* private window: the choice lasts for this session */
+    }
+  }
+
+  /** "tab" keeps the Calendar tab in the nav and the title inert; "title"
+      hides the tab and makes the title the switch. */
+  function savedEntry() {
+    try {
+      return window.localStorage.getItem(ENTRY_KEY) === "title" ? "title" : "tab";
+    } catch (_) {
+      return "tab";
+    }
+  }
+
+  var mode = savedDefault();
+  var pane = null;
+  var calView = null;
+  var modeTitle = null;
+
+  function getMode() {
+    return mode;
+  }
+
+  /** Timetable and Calendar swap with a short slide; Fast, Snappy and
+      reduced-motion all change places instantly instead. */
+  function motionAnimated() {
+    var motion = document.documentElement.getAttribute("data-motion") || "normal";
+    if (motion !== "normal" && motion !== "extra") return false;
+    return !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  /** The title always names the mode on screen; it only becomes the switch
+      itself when Settings says the calendar opens by clicking the title. */
+  function paintTitle() {
+    if (!modeTitle) return;
+    var onTimetable = mode === "timetable";
+    modeTitle.textContent = onTimetable ? "Timetable" : "Calendar";
+    var clickable = savedEntry() === "title";
+    modeTitle.classList.toggle("switchable", clickable);
+    if (clickable) {
+      modeTitle.setAttribute("role", "button");
+      modeTitle.setAttribute(
+        "aria-label",
+        onTimetable ? "Switch to Calendar" : "Switch to Timetable"
+      );
+      modeTitle.title = onTimetable ? "Click to switch to Calendar" : "Click to switch to Timetable";
+    } else {
+      modeTitle.removeAttribute("role");
+      modeTitle.setAttribute("aria-label", onTimetable ? "Timetable" : "Calendar");
+      modeTitle.removeAttribute("title");
+    }
+  }
+
+  /** Settings calls this after changing the entry choice, so the title and
+      the nav tab agree with it at once. */
+  function paintEntry() {
+    paintTitle();
+  }
+
+  function paintMode() {
+    if (!section) return;
+    section.dataset.mode = mode;
+    var onTimetable = mode === "timetable";
+    paintTitle();
+    /* The week grid's editing controls mean nothing on a month of read-only
+       copies of its lessons. paintLock owns these same nodes, so this runs
+       after it wherever both can fire. */
+    ["tt-lock", "tt-undo", "tt-redo", "tt-import", "tt-template", "tt-add-period", "tt-reset"].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (node) node.hidden = !onTimetable || (locked && node.id !== "tt-lock");
+    });
+    if (weekend) {
+      weekend.disabled = !onTimetable || locked;
+      if (weekend.parentElement) weekend.parentElement.hidden = !onTimetable;
+    }
+    if (pane) pane.hidden = !onTimetable;
+    if (calView) calView.hidden = onTimetable;
+    if (!onTimetable && window.Calendar) window.Calendar.show();
+  }
+
+  function setMode(next, opts) {
+    next = next === "calendar" ? "calendar" : "timetable";
+    if (next === mode) return;
+    mode = next;
+    try {
+      window.localStorage.setItem(MODE_KEY, next);
+    } catch (_) {
+      /* private window: the mode still changes for this session */
+    }
+    var outgoing = next === "calendar" ? pane : calView;
+    var incoming = next === "calendar" ? calView : pane;
+    /* Buttons, header actions and the section state move at once. */
+    if (section) {
+      section.dataset.mode = mode;
+      section.classList.toggle("mode-timetable", mode === "timetable");
+      section.classList.toggle("mode-calendar", mode === "calendar");
+    }
+    var onTimetable = mode === "timetable";
+    paintTitle();
+    ["tt-lock", "tt-undo", "tt-redo", "tt-import", "tt-template", "tt-add-period", "tt-reset"].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (node) node.hidden = !onTimetable || (locked && node.id !== "tt-lock");
+    });
+    if (weekend && weekend.parentElement) {
+      weekend.parentElement.hidden = !onTimetable;
+      weekend.disabled = !onTimetable || locked;
+    }
+
+    var animated = !(opts && opts.instant) && motionAnimated();
+    if (animated && outgoing && !outgoing.hidden) {
+      /* The old view slides out before it is taken away; the new one slides in
+         the moment it is shown, so the two read as one move. */
+      outgoing.classList.add("pane-out");
+      window.setTimeout(function () {
+        /* A fast double-switch can schedule two of these: only the pane that
+           is still not the mode's own may be taken away. */
+        var currentPane = mode === "calendar" ? calView : pane;
+        if (outgoing !== currentPane) outgoing.hidden = true;
+        outgoing.classList.remove("pane-out");
+      }, 170);
+    } else if (outgoing) {
+      outgoing.hidden = true;
+    }
+    if (incoming) {
+      incoming.hidden = false;
+      if (animated) {
+        incoming.classList.remove("pane-in");
+        void incoming.offsetWidth;
+        incoming.classList.add("pane-in");
+      }
+    }
+    if (!onTimetable && window.Calendar) window.Calendar.show();
+    /* The tabs pill sits on whichever of the two tabs matches this mode. */
+    window.dispatchEvent(new CustomEvent("flip-schedule-mode", { detail: { mode: mode } }));
+  }
+
+  /* --------------------------------------------------------------- zoom */
+
+  /** Ctrl + scroll scales the grid, between 60% and 180%. */
+  function wireZoom(surface, apply, storageKey, readValue) {
+    surface.addEventListener("wheel", function (event) {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      event.preventDefault();
+      var current = readValue();
+      var next = Math.round((current + (event.deltaY < 0 ? 0.1 : -0.1)) * 10) / 10;
+      next = Math.max(0.6, Math.min(1.8, next));
+      if (next === current) return;
+      try {
+        window.localStorage.setItem(storageKey, String(next));
+      } catch (_) {
+        /* the zoom still applies for this session */
+      }
+      apply(next);
+    }, { passive: false });
+  }
+
+  function storedZoom(key) {
+    try {
+      var value = Number(window.localStorage.getItem(key));
+      return value >= 0.6 && value <= 1.8 ? value : 1;
+    } catch (_) {
+      return 1;
+    }
+  }
+
+  function applyTtZoom(value) {
+    var node = document.getElementById("tt-grid");
+    if (node) node.style.setProperty("--tt-zoom", String(value));
+  }
+
+  var MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function periodsOf(view) {
+    return (view.periods || []).filter(function (period) {
+      return !period["break"];
+    });
+  }
+
+  function periodIndexById(view, id) {
+    var rows = periodsOf(view);
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].id === id) return i;
+    }
+    return -1;
+  }
+
+  /** The day's own date, when this timetable day is part of the shown week. */
+  function dateOf(view, dayKey) {
+    var days = (view.week && view.week.days) || [];
+    for (var i = 0; i < days.length; i++) {
+      if (days[i].dayKey === dayKey) {
+        var date = Board.parseKey(days[i].date);
+        return date.getDate() + " " + MONTHS_SHORT[date.getMonth()];
+      }
+    }
+    return null;
+  }
+
   function nowMinutes() {
     var now = new Date();
     return now.getHours() * 60 + now.getMinutes();
@@ -68,6 +306,38 @@
     redoButton = document.getElementById("tt-redo");
     lockButton = document.getElementById("tt-lock");
     section = document.getElementById("timetable");
+    pane = document.getElementById("tt-pane");
+    calView = document.getElementById("cal-view");
+    modeTitle = document.getElementById("tt-mode-title");
+    if (modeTitle) {
+      modeTitle.addEventListener("click", function () {
+        if (savedEntry() !== "title") return;
+        setMode(mode === "timetable" ? "calendar" : "timetable");
+      });
+      modeTitle.addEventListener("keydown", function (event) {
+        if (savedEntry() !== "title") return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          setMode(mode === "timetable" ? "calendar" : "timetable");
+        }
+      });
+    }
+
+    /* Ctrl + scroll over the week grid scales it; the choice is remembered. */
+    var ttGridNode = document.getElementById("tt-grid");
+    var scrollBox = grid ? grid.closest(".tt-scroll") : null;
+    if (ttGridNode && scrollBox) {
+      applyTtZoom(storedZoom(ZOOM_KEY));
+      wireZoom(
+        scrollBox,
+        applyTtZoom,
+        ZOOM_KEY,
+        function () {
+          var raw = Number(ttGridNode.style.getPropertyValue("--tt-zoom"));
+          return isFinite(raw) && raw > 0 ? raw : 1;
+        }
+      );
+    }
     if (lockButton) {
       lockButton.addEventListener("click", function () {
         setLocked(!locked);
@@ -178,6 +448,7 @@
     var typing = /^(INPUT|TEXTAREA|SELECT)$/i.test(String(event.target.tagName || ""));
     if (typing) return;
     if (locked) return;
+    if (mode !== "timetable") return;
     if (!(event.ctrlKey || event.metaKey)) return;
     var key = String(event.key).toLowerCase();
     if (key === "z" && !event.shiftKey) {
@@ -339,6 +610,7 @@
        this same value, so nothing has to be re-rendered afterwards. */
     locked = Boolean(view.locked);
     paintLock();
+    paintMode();
     var days = view.days || [];
     var periods = view.periods || [];
     var cells = view.cells || {};
@@ -369,7 +641,12 @@
       var head = Board.el("div", "tt-head" + (day.isToday ? " today" : ""), "");
       head.setAttribute("role", "columnheader");
       head.dataset.day = day.key;
-      head.appendChild(Board.el("span", "tt-head-name", day.label));
+      var nameRow = Board.el("span", "tt-head-name", day.label);
+      head.appendChild(nameRow);
+      /* "Mon, 7 Dec": the date only shows while that column is part of the
+         visible week, so a renamed or extra day simply loses the number. */
+      var date = dateOf(view, day.key);
+      if (date) head.appendChild(Board.el("span", "tt-head-date", date));
       if (day.isToday) head.setAttribute("aria-label", day.label + " (today)");
       var more = Board.icon("Day options for " + day.label, "⋯", "tt-head-menu");
       more.dataset.day = day.key;
@@ -2156,5 +2433,10 @@
     init: init,
     lessonsFromRows: lessonsFromRows,
     beginSubjectPick: beginSubjectPick,
+    getMode: getMode,
+    setMode: setMode,
+    defaultMode: savedDefault,
+    setDefaultMode: saveDefault,
+    paintEntry: paintEntry,
   };
 })();

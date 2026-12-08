@@ -114,6 +114,35 @@ pub struct Session {
     pub date: String,
 }
 
+/// An event drawn on the calendar's week view: one named block at a clock
+/// time on one date. Lessons come from the timetable; these are the user's
+/// own additions that live nowhere else.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CalEvent {
+    pub id: String,
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    /// `HH:MM`.
+    pub start: String,
+    /// `HH:MM`, strictly after `start`.
+    pub end: String,
+    pub name: String,
+    /// 0-360.
+    pub hue: f64,
+}
+
+/// A lesson's times for one date, as dragged on the calendar. The timetable
+/// row keeps its own times: this only moves the block that one day shows.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LessonOverride {
+    /// `HH:MM`.
+    pub start: String,
+    /// `HH:MM`, strictly after `start`.
+    pub end: String,
+}
+
 /// How much focused time a day needs before it can join the streak. Short
 /// timers still show up as study time, they just do not keep the run alive.
 pub const STREAK_MIN_SECS: u32 = 10 * 60;
@@ -147,6 +176,14 @@ pub struct Board {
     pub never: Vec<String>,
     /// Finished focus sessions, oldest first.
     pub sessions: Vec<Session>,
+    /// Events drawn on the calendar's week view, newest last.
+    #[serde(default)]
+    pub events: Vec<CalEvent>,
+    /// Lesson times stretched on the calendar for one date only:
+    /// `"<date>#<periodId>"` -> the times that day's block shows. The
+    /// timetable's rows keep their own times everywhere else.
+    #[serde(default)]
+    pub lesson_overrides: BTreeMap<String, LessonOverride>,
     pub week_start: String,
     /// True once the user built or skipped the quick setup, so the card does
     /// not greet them on every launch. Emptying the timetable brings it back.
@@ -190,6 +227,8 @@ impl Default for Board {
             snoozed: BTreeMap::new(),
             never: Vec::new(),
             sessions: Vec::new(),
+            events: Vec::new(),
+            lesson_overrides: BTreeMap::new(),
             week_start: "Mon".into(),
             setup_dismissed: false,
             break_minutes: DEFAULT_BREAK,
@@ -611,6 +650,48 @@ pub enum BoardAction {
         subject_id: String,
         cells: Vec<CellRef>,
     },
+    /// Draw-to-create: one subject placed into every empty period a drawn
+    /// block covers on one day. Slots that already hold a subject are kept.
+    SaveSpan {
+        day: String,
+        #[serde(rename = "periodIds")]
+        period_ids: Vec<String>,
+        name: String,
+        #[serde(default)]
+        hue: Option<f64>,
+        #[serde(default)]
+        room: String,
+    },
+    /// Creates one calendar event, or edits the one whose id is given.
+    SaveEvent {
+        #[serde(default)]
+        id: Option<String>,
+        /// `YYYY-MM-DD`.
+        date: String,
+        /// `HH:MM`.
+        start: String,
+        /// `HH:MM`.
+        end: String,
+        name: String,
+        #[serde(default)]
+        hue: Option<f64>,
+    },
+    /// Removes one calendar event.
+    DeleteEvent {
+        id: String,
+    },
+    /// Moves one calendar lesson's times for its date only: the timetable
+    /// row the lesson comes from keeps its own times every other week.
+    OverrideLesson {
+        /// `YYYY-MM-DD`.
+        date: String,
+        #[serde(rename = "periodId")]
+        period_id: String,
+        /// `HH:MM`.
+        start: String,
+        /// `HH:MM`.
+        end: String,
+    },
     /// Keeps the listed subjects in the Paint strip without a cell, or
     /// releases them so an empty timetable takes them away again.
     PinSubjects {
@@ -773,6 +854,28 @@ impl Board {
                 to_period,
             } => self.move_cell(&from_day, &from_period, &to_day, &to_period),
             BoardAction::PaintCells { subject_id, cells } => self.paint_cells(&subject_id, &cells),
+            BoardAction::SaveSpan {
+                day,
+                period_ids,
+                name,
+                hue,
+                room,
+            } => self.save_span(&day, &period_ids, &name, hue, &room),
+            BoardAction::SaveEvent {
+                id,
+                date,
+                start,
+                end,
+                name,
+                hue,
+            } => self.save_event(id, &date, &start, &end, &name, hue),
+            BoardAction::DeleteEvent { id } => self.delete_event(&id),
+            BoardAction::OverrideLesson {
+                date,
+                period_id,
+                start,
+                end,
+            } => self.override_lesson(&date, &period_id, &start, &end),
             BoardAction::PinSubjects { ids, pinned } => {
                 for id in ids {
                     if pinned {
@@ -841,6 +944,7 @@ impl Board {
                 self.days.clear();
                 self.day_labels.clear();
                 self.periods.clear();
+                self.lesson_overrides.clear();
                 self.cells.clear();
                 self.week_start = "Mon".into();
                 self.setup_dismissed = false;
@@ -1558,6 +1662,179 @@ impl Board {
         Ok(())
     }
 
+    /// Draw-to-create: one subject into every empty period the drawn block
+    /// covers on one day. Occupied slots are never overwritten - a draw that
+    /// crosses existing lessons simply fills the gaps around them.
+    fn save_span(
+        &mut self,
+        day: &str,
+        period_ids: &[String],
+        name: &str,
+        hue: Option<f64>,
+        room: &str,
+    ) -> Result<(), String> {
+        if !self.days.iter().any(|d| d == day) {
+            return Err("That day is not on the timetable.".into());
+        }
+        let name = name.trim();
+        if name.is_empty() {
+            return Err("Subject name is required.".into());
+        }
+        if name.chars().count() > MAX_NAME {
+            return Err(format!(
+                "Subject names are limited to {MAX_NAME} characters."
+            ));
+        }
+        let room = room.trim();
+        if room.chars().count() > MAX_NAME {
+            return Err(format!("Room names are limited to {MAX_NAME} characters."));
+        }
+
+        // Keep the board's own row order, drop breaks and rows that are gone.
+        let slots: Vec<&Period> = self
+            .periods
+            .iter()
+            .filter(|p| !p.is_break && period_ids.iter().any(|id| id == &p.id))
+            .collect();
+        if slots.is_empty() {
+            return Err("That block covers no class periods.".into());
+        }
+
+        let hue = hue.map(normalise_hue);
+        // Same name, same subject - the shared dot and tooltip follow.
+        let subject_id = match self.subjects.iter_mut().find(|s| s.name.eq_ignore_ascii_case(name))
+        {
+            Some(existing) => {
+                if let Some(hue) = hue {
+                    existing.hue = hue;
+                }
+                existing.legacy_color.clear();
+                if !room.is_empty() {
+                    existing.room = room.into();
+                }
+                existing.id.clone()
+            }
+            None => {
+                let fresh = next_id("s", self.subjects.iter().map(|s| s.id.as_str()));
+                self.subjects.push(Subject {
+                    id: fresh.clone(),
+                    name: name.into(),
+                    hue: hue.unwrap_or_else(|| self.next_hue()),
+                    room: room.into(),
+                    legacy_color: String::new(),
+                });
+                fresh
+            }
+        };
+
+        let mut filled = 0;
+        for period in &slots {
+            let key = cell_key(day, period.id.as_str());
+            if self.cells.contains_key(&key) {
+                continue;
+            }
+            self.cells.insert(key, subject_id.clone());
+            filled += 1;
+        }
+        if filled == 0 {
+            // Nothing was placed; do not leave a hue rewritten behind either.
+            return Err("Every slot in that block is already taken.".into());
+        }
+        Ok(())
+    }
+
+    /// Creates or edits one calendar event. Times must be real `HH:MM` pairs
+    /// with the end after the start; the date must be a real `YYYY-MM-DD`.
+    fn save_event(
+        &mut self,
+        id: Option<String>,
+        date: &str,
+        start: &str,
+        end: &str,
+        name: &str,
+        hue: Option<f64>,
+    ) -> Result<(), String> {
+        let name = name.trim();
+        if name.is_empty() {
+            return Err("Event name is required.".into());
+        }
+        if name.chars().count() > MAX_NAME {
+            return Err(format!("Event names are limited to {MAX_NAME} characters."));
+        }
+        let date = match parse_date(date) {
+            Some(parsed) => fmt_date(parsed),
+            None => return Err("That date could not be read.".into()),
+        };
+        let start_min = parse_hhmm(start).ok_or("Start time could not be read.")?;
+        let end_min = parse_hhmm(end).ok_or("End time could not be read.")?;
+        if end_min <= start_min {
+            return Err("The end time must be after the start.".into());
+        }
+        let hue = normalise_hue(hue.unwrap_or(51.0));
+        let clock = |mins: u32| format!("{:02}:{:02}", mins / 60, mins % 60);
+
+        match id {
+            Some(id) => {
+                let event = self
+                    .events
+                    .iter_mut()
+                    .find(|event| event.id == id)
+                    .ok_or("That event is already gone.")?;
+                event.date = date;
+                event.start = clock(start_min);
+                event.end = clock(end_min);
+                event.name = name.into();
+                event.hue = hue;
+            }
+            None => {
+                let fresh = next_id("e", self.events.iter().map(|event| event.id.as_str()));
+                self.events.push(CalEvent {
+                    id: fresh,
+                    date,
+                    start: clock(start_min),
+                    end: clock(end_min),
+                    name: name.into(),
+                    hue,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// Drops one calendar event; removing an unknown one is not an error, so
+    /// a stale Undo can never fail.
+    fn delete_event(&mut self, id: &str) -> Result<(), String> {
+        self.events.retain(|event| event.id != id);
+        Ok(())
+    }
+
+    /// Stores the times one calendar lesson shows on its date. The row the
+    /// lesson comes from keeps its own times: the timetable never moves.
+    fn override_lesson(
+        &mut self,
+        date: &str,
+        period_id: &str,
+        start: &str,
+        end: &str,
+    ) -> Result<(), String> {
+        if !self.periods.iter().any(|p| p.id == period_id) {
+            return Err("That period no longer exists.".into());
+        }
+        let start_min = parse_hhmm(start).ok_or("Start time must look like 07:30.")?;
+        let end_min = parse_hhmm(end).ok_or("End time must look like 08:15.")?;
+        if end_min <= start_min {
+            return Err("End time must be after the start time.".into());
+        }
+        self.lesson_overrides.insert(
+            format!("{}#{}", date, period_id),
+            LessonOverride {
+                start: start.to_string(),
+                end: end.to_string(),
+            },
+        );
+        Ok(())
+    }
+
     fn remove_subject(&mut self, id: &str) -> Result<(), String> {
         if !self.subjects.iter().any(|s| s.id == id) {
             return Err("That subject no longer exists.".into());
@@ -1739,6 +2016,9 @@ impl Board {
             return Err("That period no longer exists.".into());
         }
         self.periods.retain(|p| p.id != id);
+        /* An override for a row that is gone can never show again. */
+        self.lesson_overrides
+            .retain(|key, _| !key.ends_with(&format!("#{}", id)));
         self.cells
             .retain(|key, _| key.split_once('-').is_none_or(|(_, period)| period != id));
         Ok(())
@@ -1887,6 +2167,12 @@ pub struct BoardView {
     pub periods: Vec<Period>,
     pub cells: BTreeMap<String, CellView>,
     pub subjects: Vec<SubjectView>,
+    /// Events drawn on the calendar's week view.
+    pub events: Vec<CalEvent>,
+    /// Lesson times the calendar stretches for one date: the timetable rows
+    /// keep theirs.
+    #[serde(default)]
+    pub lesson_overrides: BTreeMap<String, LessonOverride>,
     pub tasks: Vec<Task>,
     pub today: String,
     pub week: WeekView,
@@ -2030,6 +2316,8 @@ impl Board {
             periods: self.periods.clone(),
             cells,
             subjects,
+            events: self.events.clone(),
+            lesson_overrides: self.lesson_overrides.clone(),
             tasks: self.tasks.clone(),
             today: fmt_date(today),
             week: self.week_view(today),
@@ -2408,6 +2696,24 @@ mod tests {
 
     fn date(text: &str) -> NaiveDate {
         NaiveDate::parse_from_str(text, "%Y-%m-%d").expect("test date")
+    }
+
+    /// The UI sends camelCase keys; the action enum only renames variants, so
+    /// every multi-word field must carry its own rename or the command dies
+    /// with "missing field".
+    #[test]
+    fn override_lesson_parses_the_ui_json() {
+        let action: BoardAction = serde_json::from_str(
+            r#"{"kind":"overrideLesson","date":"2026-12-07","periodId":"p1","start":"07:50","end":"08:15"}"#,
+        )
+        .expect("the UI's JSON must deserialize");
+        match action {
+            BoardAction::OverrideLesson { date, period_id, .. } => {
+                assert_eq!(date, "2026-12-07");
+                assert_eq!(period_id, "p1");
+            }
+            other => panic!("wrong action: {:?}", other),
+        }
     }
 
     #[test]

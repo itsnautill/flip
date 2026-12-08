@@ -1290,6 +1290,48 @@
 
     generalPane.appendChild(
       settingRow(
+        "Default schedule view",
+        segControl(
+          "Default schedule view",
+          [["timetable", "Timetable"], ["calendar", "Calendar"]],
+          window.Timetable && window.Timetable.defaultMode
+            ? window.Timetable.defaultMode()
+            : "timetable",
+          function (value) {
+            /* The setting is what the tab opens with from now on; it also
+               moves the screen now, so the choice is visible at once. */
+            if (window.Timetable && window.Timetable.setDefaultMode) {
+              window.Timetable.setDefaultMode(value);
+            }
+            window.Timetable.setMode(value);
+          }
+        ),
+        "What the Timetable tab opens with: the week grid or the month calendar."
+      )
+    );
+
+    generalPane.appendChild(
+      settingRow(
+        "Calendar entry",
+        segControl(
+          "Calendar entry",
+          [["tab", "Calendar tab"], ["title", "Click title"]],
+          calendarEntry(),
+          function (value) {
+            try {
+              window.localStorage.setItem("flip.calendarEntry", value);
+            } catch (_) {
+              /* private window: the choice lasts for this session */
+            }
+            paintCalendarEntry();
+          }
+        ),
+        "Open the calendar with a Calendar tab, or by clicking the Timetable title. The other way is switched off."
+      )
+    );
+
+    generalPane.appendChild(
+      settingRow(
         "Streak effects",
         segControl(
           "Streak effects",
@@ -2150,8 +2192,45 @@
 
   /* -------------------------------------------------------------------- tabs */
 
+  /** Lights the tab that matches the view — and, on the shared Timetable
+      view, the schedule mode. Used by setView and by mode switches. When the
+      Calendar tab is hidden (title entry), the Timetable tab stands in for
+      both modes, so the pill never loses its home. */
+  function paintTabs(activeView) {
+    var calTab = document.getElementById("tab-calendar");
+    var titleEntry = !calTab || calTab.hidden;
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (tab) {
+      var active =
+        tab.dataset.view === activeView &&
+        (activeView !== "timetable" ||
+          titleEntry ||
+          (tab.dataset.mode || "timetable") === scheduleMode());
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    /* In title entry the one visible tab wears the mode's glyph: the
+       Timetable icon on the week grid, the Calendar icon on the calendar. */
+    var ttTab = document.getElementById("tab-timetable");
+    if (ttTab) {
+      ttTab.classList.toggle(
+        "shows-calendar",
+        titleEntry && scheduleMode() === "calendar"
+      );
+    }
+  }
+
   function setView(name, fromHistory) {
     if (name === currentView) return;
+    /* Leaving the Timetable tab puts its mode back to the "Default schedule
+       view" setting, so coming back always opens what the setting promises
+       instead of wherever a title click last landed. */
+    if (
+      currentView === "timetable" &&
+      window.Timetable &&
+      window.Timetable.setMode
+    ) {
+      window.Timetable.setMode(window.Timetable.defaultMode(), { instant: true });
+    }
     currentView = name;
     /* One entry per section, so Android's back button and the browser's back
        both walk through the app instead of leaving it. */
@@ -2164,6 +2243,7 @@
     }
     document.body.dataset.view = name;
     if (name === "timetable" || name === "tasks") warmSections();
+
     if (window.Dashboard) {
       if (name === "dashboard") window.Dashboard.show();
       else window.Dashboard.hide();
@@ -2174,11 +2254,7 @@
       section.classList.toggle("active", active);
       section.hidden = !active;
     });
-    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (tab) {
-      var active = tab.dataset.view === name;
-      tab.classList.toggle("active", active);
-      tab.setAttribute("aria-selected", String(active));
-    });
+    paintTabs(name);
     layoutChrome();
 
     if (!booting) playSound("tab");
@@ -2204,8 +2280,30 @@
     }
   }
 
+  /* The Timetable screen has two modes, the week grid and the month calendar.
+     The mode itself lives in timetable.js; this only reads it for the tabs. */
+  function scheduleMode() {
+    if (window.Timetable && window.Timetable.getMode) return window.Timetable.getMode();
+    try {
+      return window.localStorage.getItem("flip.scheduleView") === "calendar" ? "calendar" : "timetable";
+    } catch (_) {
+      return "timetable";
+    }
+  }
+
   Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (tab) {
     tab.addEventListener("click", function () {
+      /* The Calendar tab is the timetable view wearing its calendar mode, so
+         the mode is set before the view: the pane swap is already on screen.
+         In title entry there is only the one tab, and it opens the "Default
+         schedule view" setting instead — leaving the tab already reset the
+         mode to it, so the click must not force the grid back on. */
+      if (tab.dataset.view === "timetable" && tab.dataset.mode) {
+        var calTab = document.getElementById("tab-calendar");
+        if (!(calTab && calTab.hidden)) {
+          window.Timetable.setMode(tab.dataset.mode);
+        }
+      }
       setView(tab.dataset.view);
     });
     /* The label below the glyph is the styled tooltip, so the native one - which
@@ -2313,6 +2411,36 @@
   layoutChrome();
   window.addEventListener("resize", layoutChrome);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutChrome);
+
+  /* Switching schedule mode moves the active tab from Timetable to Calendar
+     (or back) without a setView, so the highlight and the pill follow it. */
+  window.addEventListener("flip-schedule-mode", function () {
+    paintTabs("timetable");
+    layoutChrome();
+  });
+
+  /* How the calendar is reached, chosen in Settings: a Calendar tab in the
+     nav ("tab"), or clicking the Timetable screen's title ("title"), which
+     hides the tab so only one of the two exists at a time. */
+  function calendarEntry() {
+    try {
+      return window.localStorage.getItem("flip.calendarEntry") === "title" ? "title" : "tab";
+    } catch (_) {
+      return "tab";
+    }
+  }
+
+  function paintCalendarEntry() {
+    var tab = document.getElementById("tab-calendar");
+    if (tab) tab.hidden = calendarEntry() === "title";
+    if (window.Timetable && window.Timetable.paintEntry) window.Timetable.paintEntry();
+    /* Hiding or restoring the tab changes which one can hold the pill, so
+       the lit tab and the pill itself follow the new entry at once. */
+    paintTabs(currentView);
+    layoutChrome();
+  }
+
+  paintCalendarEntry();
 
   window.addEventListener("popstate", function (event) {
     /* A dialog or menu closing itself removes its own history entry with a
@@ -2932,6 +3060,7 @@
     if (sectionsReady) return;
     sectionsReady = true;
     window.Timetable.init();
+    if (window.Calendar) window.Calendar.init();
     window.Tasks.init();
   }
 

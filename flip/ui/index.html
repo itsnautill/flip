@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="m3.css">
   <link rel="stylesheet" href="refine.css">
+  <link rel="stylesheet" href="calendar.css">
   <!-- The opening intro paints its own near-black stage before the app's first
        frame, so the window never flashes the page background while the light
        is on its way. boot.js takes it from here. -->
@@ -51,6 +52,7 @@
   <script src="datepicker.js" defer></script>
   <script src="xlsx.js" defer></script>
   <script src="timetable.js" defer></script>
+  <script src="calendar.js" defer></script>
   <script src="tasks.js" defer></script>
   <script src="dashboard.js" defer></script>
   <script src="data.js" defer></script>
@@ -78,9 +80,17 @@
         <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7"></circle><path d="M12 10v4l2.6 1.6M9.5 2.5h5M12 2.5V6"></path></svg>
         <span class="tab-label">Timer</span>
       </button>
-      <button class="tab" role="tab" id="tab-timetable" data-view="timetable" aria-selected="false" aria-controls="timetable" aria-label="Timetable" title="Timetable">
-        <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15" rx="3"></rect><path d="M3.5 10.2h17M8 3.5v4M16 3.5v4"></path></svg>
+      <button class="tab" role="tab" id="tab-timetable" data-view="timetable" data-mode="timetable" aria-selected="false" aria-controls="timetable" aria-label="Timetable" title="Timetable">
+        <!-- The drawn icon: two staggered rows in a rounded square. The
+             calendar glyph rides along for title entry, where this one tab
+             stands in for both modes. -->
+        <svg class="tab-icon icon-tt" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="12" height="5" rx="2"></rect><rect x="8.5" y="13.5" width="12" height="5" rx="2"></rect></svg>
+        <svg class="tab-icon icon-cal" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15" rx="3"></rect><path d="M3.5 10.2h17M8 3.5v4M16 3.5v4"></path></svg>
         <span class="tab-label">Timetable</span>
+      </button>
+      <button class="tab" role="tab" id="tab-calendar" data-view="timetable" data-mode="calendar" aria-selected="false" aria-controls="timetable" aria-label="Calendar" title="Calendar">
+        <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15" rx="3"></rect><path d="M3.5 10.2h17M8 3.5v4M16 3.5v4"></path></svg>
+        <span class="tab-label">Calendar</span>
       </button>
       <button class="tab" role="tab" id="tab-tasks" data-view="tasks" aria-selected="false" aria-controls="tasks" aria-label="Tasks" title="Tasks">
         <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5l2 2 3.5-3.5M4.5 16.5l2 2 3.5-3.5"></path><path d="M12.5 7.5H20M12.5 17.5H20"></path></svg>
@@ -171,9 +181,30 @@
     <section id="timetable" class="view" data-view="timetable" role="tabpanel" aria-labelledby="tab-timetable" hidden>
       <div class="view-head">
         <div class="view-title">
-          <h1>Timetable</h1>
+          <!-- The title itself is the mode switch: click "Timetable" to land on
+               the Calendar, click "Calendar" to come back. -->
+          <h1 id="tt-mode-title" role="button" tabindex="0" aria-label="Switch between Timetable and Calendar" title="Click to switch view">Timetable</h1>
+          <!-- The small help circle: what the calendar can do, for whoever
+               needs it. Only visible while the calendar is on screen. -->
+          <button class="cal-help" type="button" id="cal-help" aria-label="Calendar help" aria-haspopup="dialog">?</button>
         </div>
         <div class="head-actions">
+          <!-- The calendar's own controls: Week/Month, the arrows and Today.
+               They sit on the same right-hand side the timetable buttons use,
+               and only show while the calendar pane is on screen. -->
+          <div class="cal-nav" role="group" aria-label="Calendar navigation">
+            <div class="seg cal-seg" role="group" aria-label="Calendar layout">
+              <button class="seg-btn active" type="button" id="cal-mode-week" aria-pressed="true">Week</button>
+              <button class="seg-btn" type="button" id="cal-mode-month" aria-pressed="false">Month</button>
+            </div>
+            <button class="icon-btn" type="button" id="cal-prev" aria-label="Previous" title="Previous">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </button>
+            <button class="btn small" type="button" id="cal-today">Today</button>
+            <button class="icon-btn" type="button" id="cal-next" aria-label="Next" title="Next">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </button>
+          </div>
           <button class="btn icon-only" type="button" id="tt-lock" aria-pressed="false" aria-label="Lock timetable" title="Lock timetable">
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="6.5" rx="1.8"/><path d="M5.5 7V5.4a2.5 2.5 0 015 0V7"/></svg>
           </button>
@@ -192,18 +223,33 @@
         </div>
       </div>
       <div id="tt-wave" class="wave-host" hidden></div>
-      <div id="tt-brush" class="tt-brush" role="group" aria-label="Subjects" hidden></div>
-      <div class="tt-scroll">
-        <div id="tt-empty" class="tt-empty" hidden>
-          <p class="tt-empty-title">No timetable yet</p>
-          <p class="tt-empty-hint">Import an .xlsx file, or build the grid by hand and add your classes in it.</p>
-          <div class="tt-empty-actions">
-            <button class="btn primary" type="button" id="tt-empty-import">Import</button>
-            <button class="btn" type="button" id="tt-empty-add">Add row</button>
-            <button class="btn" type="button" id="tt-empty-template">Download Template</button>
+      <!-- The timetable pane: everything that belongs to week-grid mode and
+           swaps out (with an animation) when the mode turns Calendar. -->
+      <div id="tt-pane">
+        <div id="tt-brush" class="tt-brush" role="group" aria-label="Subjects" hidden></div>
+        <div class="tt-scroll">
+          <div id="tt-empty" class="tt-empty" hidden>
+            <p class="tt-empty-title">No timetable yet</p>
+            <p class="tt-empty-hint">Import an .xlsx file, or build the grid by hand and add your classes in it.</p>
+            <div class="tt-empty-actions">
+              <button class="btn primary" type="button" id="tt-empty-import">Import</button>
+              <button class="btn" type="button" id="tt-empty-add">Add row</button>
+              <button class="btn" type="button" id="tt-empty-template">Download Template</button>
+            </div>
+          </div>
+          <div id="tt-grid" class="tt-grid" role="grid" aria-label="Weekly timetable"></div>
+        </div>
+      </div>
+      <!-- The calendar pane: a month grid fed by the same timetable data. -->
+      <div id="cal-view" class="cal-view" hidden>
+        <div class="cal-body" id="cal-week-body">
+          <div class="cal-scroll" id="cal-week-scroll">
+            <div id="cal-week" class="cal-week" role="grid" aria-label="Week calendar"></div>
           </div>
         </div>
-        <div id="tt-grid" class="tt-grid" role="grid" aria-label="Weekly timetable"></div>
+        <div class="cal-scroll" id="cal-month-scroll" hidden>
+          <div id="cal-grid" class="cal-grid" role="grid" aria-label="Month calendar"></div>
+        </div>
       </div>
     </section>
 

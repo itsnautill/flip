@@ -1,0 +1,646 @@
+/* The Calendar mode of the Timetable screen, and the transition that swaps it
+   with the week grid. Everything colour-wise comes from the theme tokens, so
+   the month grid follows whatever palette Flip is wearing. */
+
+/* ------------------------------------------------------------------- pane */
+
+.cal-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* In calendar mode the section becomes a column: the title row, then the
+   pane filling every line that is left. The grid scrolls inside itself, so
+   the section never grows a second scrollbar of its own. */
+#timetable[data-mode="calendar"] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#timetable[data-mode="calendar"] #cal-view {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The calendar's controls live in the header's right-hand cluster, the same
+   spot the timetable buttons use; they only show in calendar mode, where all
+   of those buttons are hidden anyway. */
+#timetable .head-actions .cal-nav {
+  display: none;
+}
+
+#timetable[data-mode="calendar"] .head-actions .cal-nav {
+  display: inline-flex;
+}
+
+.cal-nav {
+  align-items: center;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------- help "?" */
+
+/* The small circle beside the screen title. It belongs to the calendar, so
+   it only shows while the calendar pane is the one on screen. The title row
+   is a flex line here so the circle sits beside "Calendar", not under it. */
+#timetable .view-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal-help {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin-left: 8px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px !important;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+#timetable[data-mode="calendar"] .cal-help {
+  display: inline-flex;
+}
+
+.cal-help:hover {
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+
+.cal-help:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.cal-help-pop {
+  position: fixed;
+  z-index: 60;
+  width: 264px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.cal-help-pop p {
+  margin: 0 0 7px;
+}
+
+.cal-help-pop p:last-child {
+  margin-bottom: 0;
+}
+
+/* The m3 theme forces every direct child of body into the page flow; the
+   help bubble is a fixed layer like the sheets and toasts. */
+html[data-m3="on"] body > .cal-help-pop {
+  position: fixed;
+  z-index: 60;
+}
+
+.cal-scroll {
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------- grid */
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  /* Ctrl + scroll sets this; 1 is the natural size. */
+  --cal-zoom: 1;
+}
+
+.cal-weekday {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-height: calc(96px * var(--cal-zoom, 1));
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+.cal-day.out {
+  background: transparent;
+  border-color: transparent;
+}
+
+.cal-day.out .cal-num {
+  color: var(--muted);
+  opacity: .55;
+}
+
+/* The day number; today wears the accent ring like the timetable's today
+   column wears its fill. */
+.cal-num {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-day.today {
+  border-color: var(--accent-line);
+  background: var(--panel);
+}
+
+.cal-day.today .cal-num {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* One lesson, carried over from the week grid with its subject colour. */
+#cal-view .cal-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 4px 7px 5px;
+  border: 1px solid var(--subj-edge, var(--line));
+  /* polish.css pills every button; the ID keeps these rounded rectangles. */
+  border-radius: var(--radius-sm) !important;
+  background: var(--subj-fill, var(--panel));
+  color: var(--subj-ink, var(--ink));
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-chip:hover {
+  filter: brightness(1.08);
+}
+
+.cal-chip-time {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-chip-name {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-more,
+.cal-free {
+  font-size: 10.5px;
+  color: var(--muted);
+  padding: 0 2px;
+}
+
+/* ------------------------------------------------- Ctrl + scroll zoom (grid) */
+
+/* The week grid scales the same way the calendar does. Zoom is a layout zoom,
+   so the sticky headers and the scroll boxes keep working underneath it. */
+#tt-grid {
+  zoom: var(--tt-zoom, 1);
+}
+
+/* ------------------------------------------------------- dated day headings */
+
+/* "Mon, 7 Dec": the date sits under the day's own name while that column is
+   part of the visible week. */
+.tt-head {
+  flex-direction: column;
+  height: 42px;
+  gap: 0;
+  line-height: 1.15;
+}
+
+.tt-head-date {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.tt-head.today .tt-head-date {
+  color: var(--accent);
+  opacity: .8;
+}
+
+/* --------------------------------------------------------- draw to create */
+
+/* Release: the creation form opens next to the drawn block. It never grows
+   past the window: it scrolls rather than losing its fields off the bottom. */
+.draw-pop {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 240px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+/* The m3 theme forces every direct child of body into the page flow; the
+   creation form is a fixed layer like the sheets and toasts, so it is carved
+   back out here. */
+html[data-m3="on"] body > .draw-pop {
+  position: fixed;
+  z-index: 60;
+}
+
+.draw-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.draw-pop-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  text-transform: capitalize;
+}
+
+.draw-pop-times {
+  display: flex;
+  gap: 8px;
+}
+
+.draw-pop-times .field {
+  flex: 1;
+}
+
+.draw-pop-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------- mode transition */
+
+/* The mode switch slides the two panes past each other: Calendar arrives from
+   the right, the week grid from the left, and each leaves the way the other
+   came in. timetable.js only adds these classes when motion is on. */
+
+@keyframes pane-from-right {
+  from { opacity: 0; transform: translateX(22px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pane-from-left {
+  from { opacity: 0; transform: translateX(-22px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pane-to-left {
+  to { opacity: 0; transform: translateX(-22px); }
+}
+
+@keyframes pane-to-right {
+  to { opacity: 0; transform: translateX(22px); }
+}
+
+.pane-in {
+  animation-duration: 230ms;
+  animation-timing-function: cubic-bezier(.2, .7, .3, 1);
+  animation-fill-mode: both;
+}
+
+.pane-out {
+  animation-duration: 170ms;
+  animation-timing-function: ease-in;
+  animation-fill-mode: both;
+}
+
+/* ------------------------------------------------------------- week view */
+
+/* The main calendar: a real time axis with the timetable's lessons and the
+   user's own events placed at their clock times. The columns carry the
+   30-minute gridlines themselves, so zooming only changes the slot height. */
+
+.cal-body {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  min-width: 0;
+  /* The grid takes every line the bar leaves behind. */
+  flex: 1;
+  min-height: 0;
+}
+
+.cal-body .cal-scroll {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+#cal-month-scroll {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  /* The week scroller sits inside .cal-body, which scrolls it; the month
+     grid hangs straight off the pane, so it must scroll itself. */
+  overflow-y: auto;
+}
+
+.cal-seg {
+  margin-right: 6px;
+}
+
+.cal-week {
+  min-width: 560px;
+  /* A drag must not sweep the page into a text selection. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* When Settings says the calendar opens from the title, the title says so. */
+#tt-mode-title.switchable {
+  cursor: pointer;
+  transition: color var(--dur-fast, 120ms) ease;
+}
+
+#tt-mode-title.switchable:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
+}
+
+#tt-mode-title.switchable:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.cal-week.drawing {
+  cursor: crosshair;
+}
+
+.cal-week-heads {
+  display: grid;
+  grid-template-columns: 52px repeat(7, minmax(0, 1fr));
+  gap: 0 6px;
+  margin-bottom: 6px;
+}
+
+.cal-week-gutter {
+  width: 52px;
+}
+
+.cal-week-head {
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-week-head.today {
+  color: var(--accent);
+}
+
+.cal-week-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px repeat(7, minmax(0, 1fr));
+  gap: 0 6px;
+}
+
+/* The time labels ride their own column and move with the scroll box. */
+.cal-times {
+  position: relative;
+  height: var(--cal-height, 600px);
+}
+
+.cal-time {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-45%);
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cal-col {
+  position: relative;
+  border-radius: var(--radius-sm);
+  /* One gray rule per 30-minute slot; --cal-slot is set by calendar.js. */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--line) 0,
+    var(--line) 1px,
+    transparent 1px,
+    transparent var(--cal-slot, 34px)
+  );
+}
+
+.cal-col.today {
+  background-color: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+/* One lesson or event, placed by its clock times. */
+#cal-view .cal-block {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 1px;
+  min-width: 0;
+  padding: 4px 7px 5px;
+  border: 1px solid var(--subj-edge, var(--line));
+  /* polish.css pills every button; the ID keeps these rounded rectangles. */
+  border-radius: var(--radius-sm) !important;
+  background: var(--subj-fill, var(--panel-2));
+  color: var(--subj-ink, var(--ink));
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.cal-block:hover {
+  filter: brightness(1.08);
+}
+
+.cal-block.event {
+  box-shadow: inset 0 0 0 1px var(--subj-edge, var(--line));
+}
+
+/* The stretch handles live on the block's own top and bottom edges, drawn
+   by nothing: the cursor alone says the edge can be grabbed. */
+.cal-block .cal-grip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.cal-block .cal-grip.top {
+  top: 0;
+}
+
+.cal-block .cal-grip.bottom {
+  bottom: 0;
+}
+
+.cal-week.resizing,
+.cal-week.resizing .cal-block {
+  cursor: ns-resize;
+}
+
+/* While stretching, the hover brightness would flicker the fill. */
+.cal-week.resizing .cal-block:hover {
+  filter: none;
+}
+
+.cal-block-name {
+  font-size: 12px;
+  font-weight: 600;
+  /* Vietnamese descenders and stacked marks need the room a bare 12px line
+     clips away. */
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-block-time {
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A freshly stretched block that is still too small for its time line. */
+.cal-block.short .cal-block-time {
+  display: none;
+}
+
+.cal-now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+  opacity: .8;
+  pointer-events: none;
+}
+
+/* Drag: one translucent gray block that follows the pointer. It stays on the
+   grid while the naming popover is open and only gives way to the real block
+   once the event is saved. */
+.cal-draw-preview {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border-radius: 8px;
+  background: var(--panel-3);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  opacity: .85;
+  pointer-events: none;
+}
+
+#timetable[data-mode="calendar"] .pane-in {
+  animation-name: pane-from-right;
+}
+
+#timetable[data-mode="timetable"] .pane-in {
+  animation-name: pane-from-left;
+}
+
+#timetable[data-mode="calendar"] .pane-out {
+  animation-name: pane-to-left;
+}
+
+#timetable[data-mode="timetable"] .pane-out {
+  animation-name: pane-to-right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pane-in,
+  .pane-out {
+    animation: none;
+  }
+}
+
+/* The live "07:50 – 08:35" pill that follows the pointer while a calendar
+   block is drawn or a grip is dragged. It is placed in viewport coordinates,
+   so it must not sit in the page flow. */
+.cal-drag-tip {
+  position: fixed;
+  z-index: 260;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--panel-3);
+  box-shadow: inset 0 0 0 1px var(--line-2), 0 4px 14px rgba(0, 0, 0, .18);
+  color: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .12s;
+}
+
+.cal-drag-tip.on {
+  opacity: 1;
+}
