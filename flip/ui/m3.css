@@ -107,18 +107,13 @@ html[data-m3="on"] ::selection {
   background: color-mix(in srgb, var(--accent) 38%, transparent);
 }
 
-/* Thin, soft scrollbars. */
-html[data-m3="on"] .view,
-html[data-m3="on"] .tt-scroll,
-html[data-m3="on"] .modal-body,
-html[data-m3="on"] textarea {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--on-surface) 22%, transparent) transparent;
-}
-
+/* Thin, soft scrollbars. The standard properties are deliberately absent:
+   once an element carries `scrollbar-width` or `scrollbar-color`, WebView2
+   draws its native scrollbar — squared thumb, arrow buttons — and ignores
+   every ::-webkit-scrollbar rule below. The webkit block is the thin bar. */
 html[data-m3="on"] ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 html[data-m3="on"] ::-webkit-scrollbar-thumb {

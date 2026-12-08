@@ -2789,7 +2789,6 @@ input[type="tel"]:focus-visible {
   overflow-y: auto;
   overflow-x: hidden;
   padding: 6px 0 14px;
-  scrollbar-width: thin;
 }
 
 .modal.modal-settings .settings-pane {
@@ -2808,7 +2807,6 @@ input[type="tel"]:focus-visible {
   padding: 10px 4px 22px 12px;
   /* A stable gutter means the content never jumps when the bar appears. */
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
 }
 
 .modal.modal-settings .settings-pane::-webkit-scrollbar,
@@ -3535,7 +3533,6 @@ select option {
   overflow-x: auto;
   overflow-y: hidden;
   padding-bottom: 4px;
-  scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
 }
 
