@@ -396,7 +396,10 @@
         fire();
       }, 4000);
       var waits = [];
-      if (document.fonts && document.fonts.ready) waits.push(document.fonts.ready);
+      /* Not document.fonts.ready: it settled a second and a half after the
+         first screen was already painted, and the show ran on a black window
+         until it did. The splash draws its own star, and the board underneath
+         has its final font long before the cover lifts. */
       if (window.__flipReady) waits.push(Promise.resolve());
       else waits.push(new Promise(function (done) {
         window.addEventListener("flip-ready", done, { once: true });
