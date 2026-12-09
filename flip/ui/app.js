@@ -3115,10 +3115,18 @@
     setTimeout(function () {
       if (cue.parentNode) cue.parentNode.removeChild(cue);
     }, 240);
+    /* The header flame answers: one pop as the celebration lands. */
+    var chip = document.getElementById("streak-chip");
+    if (chip) {
+      chip.classList.remove("streak-ack");
+      void chip.offsetWidth;
+      chip.classList.add("streak-ack");
+    }
   }
 
-  /* The full cutscene: the flame lights, sparks fly and the count ticks up to
-     the new streak. It leaves on its own, or on the first click. */
+  /* The full cutscene: the flame catches, embers rise off it for the whole
+     scene, and the count stamps into focus once the fire is lit. It leaves on
+     its own, or on the first click. */
   function showStreakCue(count) {
     closeStreakCue();
     var cue = Board.el("div", "streak-cue");
@@ -3127,14 +3135,26 @@
     var card = Board.el("div", "streak-card");
     var flame = Board.el("span", "streak-flame");
     flame.innerHTML = flameSVG();
+    /* Embers, not confetti: a fan of sparks that rise off the flame and keep
+       drifting for the whole scene, plus a short bright crackle at ignition.
+       Each carries its own drift, size and pace through the CSS variables. */
     var sparks = Board.el("span", "streak-sparks");
-    for (var i = 0; i < 10; i++) {
+    for (var i = 0; i < 18; i++) {
       var spark = Board.el("i");
-      var angle = -Math.PI / 2 + (i - 4.5) * 0.32;
-      var distance = 52 + (i % 3) * 14;
+      var crackle = i < 5;
+      var spread = crackle ? 2.4 : 1.15;
+      var angle = -Math.PI / 2 + (Math.random() - 0.5) * spread;
+      var distance = crackle ? 26 + Math.random() * 22 : 54 + Math.random() * 66;
       spark.style.setProperty("--x", Math.round(Math.cos(angle) * distance) + "px");
       spark.style.setProperty("--y", Math.round(Math.sin(angle) * distance) + "px");
-      spark.style.setProperty("--delay", (i % 4) * 40 + "ms");
+      spark.style.setProperty(
+        "--delay",
+        crackle
+          ? Math.round(Math.random() * 120) + "ms"
+          : Math.round(200 + Math.random() * 1700) + "ms"
+      );
+      spark.style.setProperty("--dur", Math.round((crackle ? 0.55 : 1.15) + Math.random() * 0.75) + "s");
+      spark.style.setProperty("--s", (crackle ? 0.5 : 0.65 + Math.random() * 0.9).toFixed(2));
       sparks.appendChild(spark);
     }
     flame.appendChild(sparks);
@@ -3147,16 +3167,18 @@
     document.body.appendChild(cue);
     streakCue = cue;
 
+    /* The number waits for the flame to catch (~380ms), then ticks up. */
     var from = Math.max(0, count - 1);
-    var started = window.performance.now();
+    var started = null;
     function tick(now) {
       if (!streakCue) return;
-      var progress = Math.min(1, (now - started) / 420);
+      if (started == null) started = now + 380;
+      var progress = Math.min(1, Math.max(0, (now - started) / 420));
       number.textContent = String(Math.round(from + (count - from) * progress));
       if (progress < 1) window.requestAnimationFrame(tick);
     }
     window.requestAnimationFrame(tick);
-    streakCueTimer = setTimeout(closeStreakCue, 2800);
+    streakCueTimer = setTimeout(closeStreakCue, 3000);
   }
 
   function celebrateStreak(count) {

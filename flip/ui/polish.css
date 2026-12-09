@@ -5236,6 +5236,7 @@ html[data-touch="on"] .cue-row {
 }
 
 .streak-card {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 6px;
@@ -5410,14 +5411,32 @@ html[data-m3="on"] #streak-chip:hover {
   fill: #ffd166;
 }
 
+/* The flame catches first: it grows out of the card with a blur-to-sharp
+   overshoot, then the outer and inner paths flicker on their own clocks, so
+   the fire reads as alive rather than as one wobbling picture. */
+.streak-flame {
+  position: relative;
+  transform-origin: 50% 88%;
+  animation:
+    streak-ignite 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) both,
+    streak-flame 1.3s ease-in-out 0.55s infinite;
+  filter: drop-shadow(0 6px 18px rgba(255, 120, 40, 0.55));
+}
+
+.streak-flame .flame-inner {
+  transform-origin: 50% 92%;
+  animation: streak-flame-inner 0.85s ease-in-out 0.7s infinite;
+}
+
 .streak-count {
+  position: relative;
   font-size: 54px;
   font-weight: 800;
   line-height: 1;
   color: #ffe9c4;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 4px 20px rgba(255, 140, 50, 0.5);
-  animation: streak-count-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
+  animation: streak-count-in 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.2) 0.38s both;
 }
 
 .streak-label {
@@ -5436,13 +5455,85 @@ html[data-m3="on"] #streak-chip:hover {
 .streak-sparks i {
   position: absolute;
   left: 50%;
-  top: 42%;
+  top: 45%;
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #ffcf7a;
+  background: radial-gradient(circle at 40% 35%, #ffe6ad, #ff9d3f 70%);
+  box-shadow: 0 0 6px 1px rgba(255, 150, 60, 0.55);
   opacity: 0;
-  animation: streak-spark 0.9s ease-out var(--delay, 0ms) both;
+  animation: streak-spark var(--dur, 1.2s) ease-out var(--delay, 0ms) both;
+  transform: translate(-50%, -50%) scale(var(--s, 1));
+}
+
+/* A heat halo behind the number: the light the fire throws, not a border. */
+.streak-card::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 26%;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle,
+    rgba(255, 150, 60, 0.3),
+    transparent 64%
+  );
+  filter: blur(8px);
+  pointer-events: none;
+  animation: streak-glow 1.4s ease-out 0.3s both;
+}
+
+@keyframes streak-ignite {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+    filter: drop-shadow(0 6px 18px rgba(255, 120, 40, 0)) blur(6px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.12);
+    filter: drop-shadow(0 6px 22px rgba(255, 130, 45, 0.7)) blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: drop-shadow(0 6px 18px rgba(255, 120, 40, 0.55)) blur(0);
+  }
+}
+
+/* Fire wobbles on two axes at once: a vertical stretch and a small sway, on
+   an uneven rhythm instead of a metronome. */
+@keyframes streak-flame {
+  0%,
+  100% {
+    transform: scale(1) rotate(-1.4deg);
+  }
+  28% {
+    transform: scale(1.03, 1.09) rotate(1.6deg);
+  }
+  55% {
+    transform: scale(0.97, 1.02) rotate(-0.8deg);
+  }
+  80% {
+    transform: scale(1.04, 1.05) rotate(1.1deg);
+  }
+}
+
+/* The inner flame lags the outer one, so the fire has depth. */
+@keyframes streak-flame-inner {
+  0%,
+  100% {
+    transform: scale(1) rotate(1.2deg);
+  }
+  40% {
+    transform: scale(0.92, 0.96) rotate(-1.8deg);
+  }
+  70% {
+    transform: scale(1.06, 1.02) rotate(0.8deg);
+  }
 }
 
 @keyframes streak-fade {
@@ -5455,23 +5546,54 @@ html[data-m3="on"] #streak-chip:hover {
   to { opacity: 1; transform: none; }
 }
 
-@keyframes streak-flame {
-  0%, 100% { transform: scale(1) rotate(-1deg); }
-  50% { transform: scale(1.06) rotate(1.5deg); }
+@keyframes streak-glow {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+  100% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(1);
+  }
 }
 
 @keyframes streak-count-in {
-  0% { opacity: 0; transform: scale(0.6); }
-  70% { opacity: 1; transform: scale(1.08); }
-  100% { transform: scale(1); }
+  0% {
+    opacity: 0;
+    transform: scale(1.35);
+    filter: blur(7px);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    transform: scale(1);
+    filter: blur(0);
+  }
 }
 
+/* Embers rise: they leave the flame already lit, drift with their own
+   sideways wobble, and cool as they go. */
 @keyframes streak-spark {
-  0% { opacity: 0; transform: translate(-50%, -50%); }
-  20% { opacity: 1; }
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(calc(var(--s, 1) * 0.6));
+  }
+  15% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.85;
+  }
   100% {
     opacity: 0;
-    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(0.4);
+    transform: translate(calc(-50% + var(--x, 0px)), calc(-50% + var(--y, 0px)))
+      scale(calc(var(--s, 1) * 0.35));
   }
 }
 
@@ -5479,13 +5601,45 @@ html[data-m3="on"] #streak-chip:hover {
   animation: streak-out 0.22s ease-in both;
 }
 
+.streak-cue.is-closing .streak-card {
+  animation: streak-card-out 0.22s ease-in both;
+}
+
 @keyframes streak-out {
   to { opacity: 0; }
+}
+
+@keyframes streak-card-out {
+  to {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.97);
+  }
+}
+
+/* The header flame answers the celebration: one warm pop as the cue lands. */
+#streak-chip.streak-ack {
+  animation: streak-ack 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.2);
+}
+
+@keyframes streak-ack {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* Snappy is the accessibility switch: the card appears, nothing moves. */
 html[data-motion="snappy"] .streak-cue,
 html[data-motion="snappy"] .streak-cue * {
+  animation: none !important;
+}
+
+html[data-motion="snappy"] #streak-chip.streak-ack {
   animation: none !important;
 }
 
@@ -5509,8 +5663,14 @@ html[data-motion="snappy"] .streak-cue * {
   .streak-cue,
   .streak-card,
   .streak-flame,
+  .streak-flame .flame-inner,
   .streak-count,
-  .streak-sparks i {
+  .streak-sparks i,
+  .streak-card::before {
+    animation: none;
+  }
+
+  #streak-chip.streak-ack {
     animation: none;
   }
 }
