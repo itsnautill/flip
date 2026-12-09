@@ -3655,7 +3655,7 @@
     /* Fireworks: rockets climb the screen edges and detonate against the top
        of the sky right on the payoff beats. Milestones send up a third. */
     var rockets = Board.el("span", "streak-rockets");
-    var shots = milestone ? [8, 30, 62] : [14, 68];
+    var shots = milestone ? [8, 26, 46, 66, 84] : [14, 68];
     for (var f = 0; f < shots.length; f++) {
       var rocket = Board.el("i");
       var flight = 0.85 + f * 0.14;
@@ -3665,9 +3665,45 @@
       rocket.style.setProperty("--dur", flight.toFixed(2) + "s");
       rocket.style.setProperty("--boom", (220 + f * 170 + flight * 1000).toFixed(0) + "ms");
       rocket.style.setProperty("--peak", Math.round(lift) + "px");
+      /* The shell: fourteen sparks that blow outward from the boom point the
+         instant the rocket dies, falling away like a real burst. */
+      var shell = Board.el("span", "streak-shell");
+      for (var b = 0; b < 14; b++) {
+        var bit = Board.el("i");
+        var ang = (b / 14) * Math.PI * 2 + Math.random() * 0.25;
+        var rad = 42 + Math.random() * 44;
+        bit.style.setProperty("--x", Math.round(Math.cos(ang) * rad) + "px");
+        bit.style.setProperty("--y", Math.round(Math.sin(ang) * rad) + "px");
+        bit.style.setProperty("--s", (0.5 + Math.random() * 0.8).toFixed(2));
+        shell.appendChild(bit);
+      }
+      rocket.appendChild(shell);
       rockets.appendChild(rocket);
     }
     cue.appendChild(rockets);
+
+    /* Ember geysers: two fans of fire erupting from the floor corners on the
+       payoff, so the ground joins the sky. */
+    var geysers = Board.el("span", "streak-geysers");
+    [4, 96].forEach(function (side) {
+      for (var e = 0; e < 9; e++) {
+        var jet = Board.el("i");
+        var lean = (side ? 1 : -1) * (0.12 + Math.random() * 0.55);
+        var ang = -Math.PI / 2 + lean;
+        var reach = 130 + Math.random() * 190;
+        jet.style.setProperty("--left", side + "%");
+        jet.style.setProperty("--x", Math.round(Math.sin(lean) * reach * (side ? 1 : 1)) + "px");
+        jet.style.setProperty("--y", Math.round(Math.cos(ang) * reach) + "px");
+        jet.style.setProperty("--delay", Math.round(1080 + Math.random() * 420) + "ms");
+        jet.style.setProperty("--dur", (0.9 + Math.random() * 0.7).toFixed(2) + "s");
+        jet.style.setProperty("--s", (0.55 + Math.random() * 0.85).toFixed(2));
+        geysers.appendChild(jet);
+      }
+    });
+    cue.appendChild(geysers);
+
+    /* A meteor drags its tail across the sky while the flame is catching. */
+    cue.appendChild(Board.el("span", "streak-comet"));
 
     /* Sunburst rays wake behind the flame on the payoff beat and keep turning
        for the rest of the scene — brighter for a milestone. */
@@ -3778,8 +3814,9 @@
       playSound("confirm", true);
       playSound("snap", true);
     }, 1180));
-    /* Each detonation gets its own pop, landing where the rocket's boom lands. */
-    var pops = milestone ? [1250, 1440, 1630] : [1250, 1440];
+    /* Each detonation gets its own pop, landing where the rocket's boom lands
+       (launch delay 220 + 170 per shot, flight 850 + 140 per shot). */
+    var pops = milestone ? [1070, 1380, 1690, 2000, 2310] : [1070, 1380];
     pops.forEach(function (at) {
       streakCueSounds.push(setTimeout(function () {
         if (streakCue) playSound("snap", true);
@@ -3803,7 +3840,7 @@
       if (progress < 1) window.requestAnimationFrame(tick);
     }
     window.requestAnimationFrame(tick);
-    streakCueTimer = setTimeout(closeStreakCue, milestone ? 6000 : 4200);
+    streakCueTimer = setTimeout(closeStreakCue, milestone ? 7000 : 4400);
   }
 
   function celebrateStreak(count) {
