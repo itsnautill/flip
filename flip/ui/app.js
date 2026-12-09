@@ -355,13 +355,157 @@
     return row;
   }
 
-  /* The brag line: one flame, the count, and where it lives. Written to the
-     clipboard so it can be pasted anywhere; the toast confirms it left. */
+  /* The brag card: a canvas-painted portrait of the streak, Duolingo style —
+     flame, count, milestone pill and a Flip signature on a warm dark field.
+     Drawn by hand rather than screenshotted, so it is always crisp and never
+     catches whatever happens to be behind the card. */
+  function streakShareCard(count) {
+    var t = window.I18n ? window.I18n.t : function (s) { return s; };
+    var W = 1000;
+    var H = 1250;
+    var canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    var g = canvas.getContext("2d");
+    if (!g) return null;
+
+    var bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#2a1b12");
+    bg.addColorStop(1, "#120b07");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+
+    /* The hearth glow behind the flame. */
+    var glow = g.createRadialGradient(W / 2, 330, 40, W / 2, 330, 460);
+    glow.addColorStop(0, "rgba(255, 150, 60, 0.4)");
+    glow.addColorStop(1, "rgba(255, 150, 60, 0)");
+    g.fillStyle = glow;
+    g.fillRect(0, 0, W, H);
+
+    /* Rays, echoing the cutscene's sunburst. */
+    g.save();
+    g.translate(W / 2, 330);
+    for (var ray = 0; ray < 24; ray++) {
+      g.rotate(Math.PI / 12);
+      g.fillStyle = ray % 2 ? "rgba(255, 176, 88, 0.05)" : "rgba(255, 176, 88, 0.1)";
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(-26, -520);
+      g.lineTo(26, -520);
+      g.closePath();
+      g.fill();
+    }
+    g.restore();
+
+    /* The flame, same two paths as everywhere else in the app. */
+    var flame = 11; /* 24 viewBox units -> 264px */
+    g.save();
+    g.translate(W / 2 - 12 * flame, 190);
+    g.scale(flame, flame);
+    g.fillStyle = "#ff7a18";
+    g.fill(new Path2D(
+      "M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36" +
+      "C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"
+    ));
+    g.fillStyle = "#ffd166";
+    g.fill(new Path2D(
+      "M11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58" +
+      ".39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"
+    ));
+    g.restore();
+
+    g.textAlign = "center";
+
+    /* The count, with the same warm shadow the cutscene number wears. */
+    g.shadowColor = "rgba(255, 140, 50, 0.55)";
+    g.shadowBlur = 44;
+    g.fillStyle = "#ffe9c4";
+    g.font = '800 218px "Segoe UI", system-ui, sans-serif';
+    g.fillText(String(count), W / 2, 800);
+    g.shadowBlur = 0;
+
+    g.fillStyle = "rgba(255, 233, 196, 0.82)";
+    g.font = '600 44px "Segoe UI", system-ui, sans-serif';
+    g.fillText(t("day streak").toUpperCase(), W / 2, 872);
+
+    /* Milestones get the pill, matching the cutscene's title badge. */
+    var milestone = streakMilestone(count);
+    if (milestone) {
+      g.font = '700 40px "Segoe UI", system-ui, sans-serif';
+      var text = t(milestone);
+      var tw = g.measureText(text).width;
+      g.beginPath();
+      g.moveTo(W / 2 - tw / 2, 940);
+      /* roundRect is missing on older webviews; hand-roll the pill. */
+      g.arcTo(W / 2 + tw / 2 + 46, 940, W / 2 + tw / 2 + 46, 1010, 35);
+      g.arcTo(W / 2 + tw / 2 + 46, 1010, W / 2 - tw / 2 - 46, 1010, 35);
+      g.arcTo(W / 2 - tw / 2 - 46, 1010, W / 2 - tw / 2 - 46, 940, 35);
+      g.arcTo(W / 2 - tw / 2 - 46, 940, W / 2 + tw / 2 + 46, 940, 35);
+      g.closePath();
+      g.fillStyle = "rgba(255, 170, 90, 0.14)";
+      g.fill();
+      g.strokeStyle = "rgba(255, 190, 120, 0.55)";
+      g.lineWidth = 2;
+      g.stroke();
+      g.fillStyle = "#ffdfa8";
+      g.fillText(text, W / 2, 990);
+    }
+
+    g.fillStyle = "rgba(255, 233, 196, 0.45)";
+    g.font = '700 34px "Segoe UI", system-ui, sans-serif';
+    g.fillText("Flip", W / 2, H - 70);
+
+    return canvas;
+  }
+
+  /* Send the card out: the OS share sheet where it exists, the clipboard as
+     an image where that works, a download as the last resort — and the old
+     text line if the canvas itself is refused. */
   function shareStreak(count) {
     var t = window.I18n ? window.I18n.t : function (s) { return s; };
     var text = "🔥 " + count + " " + t("day streak") + " — Flip";
-    var done = function () {
+    var copied = function () {
       Board.toast(t("Copied to clipboard"), { duration: 2200 });
+    };
+    var saved = function () {
+      Board.toast(t("Saved"), { duration: 2200 });
+    };
+
+    var sendBlob = function (blob) {
+      if (!blob) return shareText(text);
+      var file = new File([blob], "flip-streak-" + count + ".png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file] }).catch(function () { /* user closed the sheet */ });
+        return;
+      }
+      if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) {
+        navigator.clipboard
+          .write([new ClipboardItem({ "image/png": blob })])
+          .then(copied, function () { saveBlob(blob); });
+        return;
+      }
+      saveBlob(blob);
+    };
+
+    var saveBlob = function (blob) {
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = "flip-streak-" + count + ".png";
+      link.click();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      saved();
+    };
+
+    var canvas = streakShareCard(count);
+    if (!canvas || !canvas.toBlob) return shareText(text);
+    canvas.toBlob(sendBlob, "image/png");
+  }
+
+  /* The plain-text fallback: one flame, the count, and where it lives. */
+  function shareText(text) {
+    var done = function () {
+      Board.toast(window.I18n ? window.I18n.t("Copied to clipboard") : "Copied to clipboard", { duration: 2200 });
     };
     var fallback = function () {
       var box = document.createElement("textarea");
@@ -3372,6 +3516,16 @@
     },
     streakCue: function (count) {
       showStreakCue(Number(count) || 7);
+    },
+    /* Paints the share card into the page so it can be inspected in place. */
+    streakCard: function (count) {
+      var canvas = streakShareCard(Number(count) || 7);
+      if (canvas) {
+        canvas.style.cssText =
+          "position:fixed;z-index:9999;left:24px;top:24px;width:400px;box-shadow:0 18px 60px rgba(0,0,0,.5)";
+        document.body.appendChild(canvas);
+      }
+      return canvas ? "painted" : "no-canvas";
     },
     fps: fpsOverlay,
     fpsRunning: fpsRunning,
