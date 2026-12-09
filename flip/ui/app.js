@@ -855,6 +855,9 @@
       data: Board.el("div", "settings-pane"),
       about: Board.el("div", "settings-pane"),
     };
+    /* The Dev pane exists only while developer mode is on, so its tab simply
+       never renders for anyone else. */
+    if (devModeOn()) panes.dev = Board.el("div", "settings-pane");
     var appearancePane = panes.appearance;
     var soundsPane = panes.sounds;
     var generalPane = panes.general;
@@ -867,14 +870,16 @@
     });
 
     var navButtons = [];
-    [
+    var navEntries = [
       ["general", "General"],
       ["appearance", "Appearance"],
       ["sounds", "Sounds"],
       ["privacy", "Privacy"],
       ["data", "Data"],
       ["about", "About"],
-    ].forEach(function (entry) {
+    ];
+    if (panes.dev) navEntries.push(["dev", "Dev"]);
+    navEntries.forEach(function (entry) {
       var on = entry[0] === firstPane;
       var button = Board.el("button", on ? "active" : "", entry[1]);
       button.type = "button";
@@ -1888,6 +1893,151 @@
     });
     tourRow.appendChild(tourButton);
     aboutPane.appendChild(tourRow);
+
+    /* ---- dev (developer mode) ---- */
+
+    if (panes.dev) {
+      var devPane = panes.dev;
+
+      function devSection(title) {
+        var head = Board.el("div", "setting-title dev-heading", title);
+        devPane.appendChild(head);
+        return head;
+      }
+
+      function devButton(label, onClick) {
+        var button = Board.el("button", "btn small", label);
+        button.type = "button";
+        button.addEventListener("click", onClick);
+        return button;
+      }
+
+      function devGrid(buttons) {
+        var grid = Board.el("div", "dev-grid");
+        buttons.forEach(function (button) {
+          grid.appendChild(button);
+        });
+        devPane.appendChild(grid);
+        return grid;
+      }
+
+      /* Live copy of everything a bug report might ask for. The version
+         arrives from Rust, so it fills in when it does. */
+      devSection("App");
+      var devInfo = Board.el("div", "dev-info");
+      devInfo.textContent = "Version …";
+      devPane.appendChild(devInfo);
+      invoke("app_version")
+        .then(function (version) {
+          devInfo.textContent = [
+            "Version " + version,
+            "Language " + currentLang,
+            "Theme " + theme + (palette ? " / " + palette : ""),
+            "Motion " + motion,
+            "Viewport " + window.innerWidth + "×" + window.innerHeight + " @" + window.devicePixelRatio,
+            "Onboarded " + String(snap.onboarded !== false),
+          ].join("\n");
+        })
+        .catch(function (err) {
+          devInfo.textContent = "Version unknown: " + String((err && err.message) || err);
+        });
+
+      /* The flows a tester would otherwise trigger by hand. */
+      devSection("Flows");
+      devGrid([
+        devButton("Take the tour", function () {
+          Board.closeModal();
+          if (window.FlipTour) window.FlipTour.start();
+        }),
+        devButton("Streak cutscene", function () {
+          window.FlipDev.streakCue(7);
+        }),
+        devButton("Show a toast", function () {
+          Board.toast("A toast from developer mode");
+        }),
+      ]);
+
+      /* Every look in one click each, no hunting through Appearance. */
+      devSection("Themes");
+      var themeButtons = [
+        devButton("Light", function () {
+          pickTheme("light", "");
+        }),
+        devButton("Dark", function () {
+          pickTheme("dark", "");
+        }),
+      ];
+      if (window.FlipThemes) {
+        window.FlipThemes.custom.forEach(function (entry) {
+          themeButtons.push(
+            devButton(entry.name, function () {
+              pickTheme(entry.base, entry.id);
+            })
+          );
+        });
+      }
+      devGrid(themeButtons);
+
+      /* One button per recording, played as an audition so it sounds even
+         when the cue itself is switched off. */
+      devSection("Sounds");
+      var soundButtons = Object.keys(SOUND_FILES).map(function (name) {
+        return devButton(name, function () {
+          window.FlipSound.play(name, true);
+        });
+      });
+      devGrid(soundButtons);
+
+      /* State surgery: the two things that normally need a fresh install. */
+      devSection("State");
+      devGrid([
+        devButton("Replay onboarding", function () {
+          invoke("set_onboarded", { done: false })
+            .then(function () {
+              Board.closeModal();
+              if (window.FlipTour) window.FlipTour.start();
+            })
+            .catch(function (err) {
+              console.error("flip: set_onboarded failed", err);
+            });
+        }),
+        devButton("Dump snapshot", function () {
+          invoke("get_snapshot")
+            .then(function (dump) {
+              console.log("flip: snapshot", dump);
+              /* Console only: a clipboard write pops a WebView2 permission
+                 dialog, which is a poor look for a hidden dev pane. */
+              Board.toast("Snapshot in the console");
+            })
+            .catch(function (err) {
+              Board.toast("Could not read the snapshot");
+              console.error("flip: get_snapshot failed", err);
+            });
+        }),
+      ]);
+
+      /* Diagnostics. The FPS badge lives outside the app root, so renders
+         never knock it off. */
+      devSection("Diagnostics");
+      var fpsButton = devButton("", function () {
+        var on = !window.FlipDev.fpsRunning();
+        window.FlipDev.fps(on);
+        fpsButton.textContent = on ? "Hide FPS" : "Show FPS";
+      });
+      fpsButton.textContent = window.FlipDev.fpsRunning() ? "Hide FPS" : "Show FPS";
+      devGrid([fpsButton]);
+
+      /* The way back out, for anyone who lost count of their clicks. */
+      devGrid([
+        devButton("Turn off developer mode", function () {
+          setDevMode(false);
+          window.FlipDev.fps(false);
+          Board.toast("Developer mode off");
+          Board.closeModal();
+          openSettings("about");
+        }),
+      ]);
+    }
 
     /* ---- data ---- */
 
@@ -3075,6 +3225,96 @@
     get enabled() {
       return soundOn;
     }
+  };
+
+  /* ---- developer mode --------------------------------------------------- */
+
+  /* Off by default and never advertised: it turns on when the version line in
+     Settings is clicked seven times in a row, Android style. The flag lives in
+     localStorage only, so a normal install never sees any of this. */
+  var DEV_KEY = "flip-dev-mode";
+  var devClicks = 0;
+  var devClickTimer = null;
+
+  function devModeOn() {
+    try {
+      return localStorage.getItem(DEV_KEY) === "1";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function setDevMode(on) {
+    try {
+      localStorage.setItem(DEV_KEY, on ? "1" : "0");
+    } catch (_) {
+      /* private mode: dev mode just never sticks */
+    }
+  }
+
+  /* A tiny frames-per-second badge for checking whether an animation jank is
+     real or imagined. One overlay at a time, driven by its own rAF loop. */
+  var fpsBadge = null;
+  var fpsRaf = 0;
+
+  function fpsOverlay(on) {
+    if (fpsBadge) {
+      cancelAnimationFrame(fpsRaf);
+      fpsBadge.remove();
+      fpsBadge = null;
+    }
+    if (!on) return;
+    fpsBadge = document.createElement("div");
+    fpsBadge.className = "fps-overlay";
+    document.body.appendChild(fpsBadge);
+    var frames = 0;
+    var last = performance.now();
+    var tick = function (now) {
+      frames++;
+      if (now - last >= 1000) {
+        fpsBadge.textContent = Math.round((frames * 1000) / (now - last)) + " fps";
+        frames = 0;
+        last = now;
+      }
+      fpsRaf = requestAnimationFrame(tick);
+    };
+    fpsRaf = requestAnimationFrame(tick);
+  }
+
+  function fpsRunning() {
+    return Boolean(fpsBadge);
+  }
+
+  window.FlipDev = {
+    get enabled() {
+      return devModeOn();
+    },
+    streakCue: function (count) {
+      showStreakCue(Number(count) || 7);
+    },
+    fps: fpsOverlay,
+    fpsRunning: fpsRunning,
+    versionTap: function () {
+      devClicks++;
+      if (devClickTimer) clearTimeout(devClickTimer);
+      devClickTimer = setTimeout(function () {
+        devClicks = 0;
+      }, 2000);
+      if (devClicks >= 7) {
+        devClicks = 0;
+        var next = !devModeOn();
+        setDevMode(next);
+        Board.toast(next ? "Developer mode on" : "Developer mode off");
+        /* Rebuild the settings modal so the Dev tab appears (or leaves) at
+           once, landing on the pane that proves it worked. */
+        Board.closeModal();
+        openSettings(next ? "dev" : "about");
+        return;
+      }
+      if (devClicks >= 3) {
+        Board.toast(7 - devClicks + " more clicks…", { duration: 1600 });
+      }
+    },
   };
 
   /* ---- feedback cues ---------------------------------------------------- */

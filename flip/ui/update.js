@@ -129,6 +129,12 @@
       status.textContent = "Version " + version;
     });
 
+    /* The version line is also a secret switch: app.js listens through this
+       hook and counts rapid clicks on it. */
+    status.addEventListener("click", function () {
+      if (window.FlipDev && window.FlipDev.versionTap) window.FlipDev.versionTap();
+    });
+
     var target = "";
     var latest = "";
     var installer = "";

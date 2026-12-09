@@ -894,6 +894,11 @@
     "15 min": "15 phút",
     "The step dragging and resizing snap to in the Calendar. Hold Alt while dragging to place a block at the exact minute.":
       "Bước kéo và đổi cỡ căn theo trong Lịch. Giữ Alt khi kéo để đặt khối đúng theo từng phút.",
+    "Developer mode on": "Bật chế độ nhà phát triển",
+    "Developer mode off": "Tắt chế độ nhà phát triển",
+    "A toast from developer mode": "Một thông báo từ chế độ nhà phát triển",
+    "Snapshot in the console": "Bản chụp trạng thái đã vào console",
+    "Could not read the snapshot": "Không đọc được bản chụp trạng thái",
   };
 
   /* Counts and durations are assembled at runtime, so they need rules. */
