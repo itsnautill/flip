@@ -1379,7 +1379,7 @@
       previewBox.appendChild(previewLine);
       nameSection.appendChild(previewBox);
 
-      var resetButton = Board.el("button", "name-reset", "Reset to default");
+      var resetButton = Board.el("button", "name-reset btn small", "Reset to default");
       resetButton.type = "button";
       resetButton.addEventListener("click", function () {
         nameState = { source: "windows", custom: "", style: nameStyleOf(null) };
@@ -1412,7 +1412,7 @@
 
       var toggle = Board.el(
         "button",
-        "name-reset",
+        "name-reset btn small",
         nameState.style.stops.length > 2 ? "Remove the third stop" : "Add a third stop"
       );
       toggle.type = "button";
