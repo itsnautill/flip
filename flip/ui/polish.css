@@ -5268,6 +5268,30 @@ html[data-touch="on"] .cue-row {
   }
 }
 
+/* The whole room answers the payoff: one short jolt on the app itself, timed
+   to land with the flash and the kick. */
+body.streak-shake {
+  animation: streak-room-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1.16s;
+}
+
+@keyframes streak-room-shake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-5px, 3px, 0) rotate(-0.2deg);
+  }
+  45% {
+    transform: translate3d(4px, -3px, 0) rotate(0.2deg);
+  }
+  70% {
+    transform: translate3d(-3px, 2px, 0);
+  }
+  88% {
+    transform: translate3d(2px, -1px, 0);
+  }
+}
+
 .streak-flame {
   position: relative;
   width: 74px;
@@ -5334,6 +5358,31 @@ html[data-m3="on"] #streak-chip:hover {
 /* No streak yet: the flame waits rather than shouts. */
 #streak-chip.empty {
   opacity: 0.55;
+}
+
+/* The run is on the line today: yesterday's streak still shows, but today
+   owes its ten minutes. The flame frosts over — same shape, winter colours —
+   and shivers gently so the eye catches the change without a word. */
+#streak-chip.at-risk .flame-outer {
+  fill: #8fb8d4;
+}
+
+#streak-chip.at-risk .flame-inner {
+  fill: #d8eefb;
+}
+
+#streak-chip.at-risk svg {
+  filter: saturate(0.55) brightness(1.12);
+  animation: streak-frost 2.8s ease-in-out infinite;
+}
+
+@keyframes streak-frost {
+  0%, 100% {
+    filter: saturate(0.55) brightness(1.12);
+  }
+  50% {
+    filter: saturate(0.25) brightness(1.3);
+  }
 }
 
 .streak-pop {
@@ -5415,6 +5464,38 @@ html[data-m3="on"] #streak-chip:hover {
   color: var(--muted);
 }
 
+/* The streak is one missed day from ending: say it in warning amber. */
+.streak-pop-risk {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 149, 0, 0.12);
+  border: 1px solid rgba(255, 149, 0, 0.35);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #ffb054;
+}
+
+.streak-pop-share {
+  margin-top: 12px;
+  width: 100%;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.streak-pop-share:hover {
+  background: var(--panel);
+  border-color: var(--line-2);
+}
+
 .streak-flame svg {
   display: block;
   width: 100%;
@@ -5437,8 +5518,23 @@ html[data-m3="on"] #streak-chip:hover {
   transform-origin: 50% 88%;
   animation:
     streak-ignite 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) both,
-    streak-flame 1.3s ease-in-out 0.55s infinite;
+    streak-flame 1.3s ease-in-out 0.55s infinite,
+    streak-flame-pop 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.3) 1.16s;
   filter: drop-shadow(0 6px 18px rgba(255, 120, 40, 0.55));
+}
+
+/* The payoff pops the flame one extra beat: it swells with the flash, then
+   settles back into its flicker. */
+@keyframes streak-flame-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .streak-flame .flame-inner {
@@ -5527,6 +5623,40 @@ html[data-m3="on"] #streak-chip:hover {
   background: radial-gradient(circle, rgba(255, 160, 66, 0.42), transparent 66%);
 }
 
+/* The brag button: it waits for the payoff to land, then fades in under the
+   milestone pill, styled like the card rather than like app chrome. */
+.streak-share {
+  margin-top: 6px;
+  height: 32px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 190, 120, 0.45);
+  background: rgba(255, 170, 90, 0.14);
+  color: #ffdfa8;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0;
+  animation: streak-share-in 0.4s ease-out 1.9s both;
+  transition: background 0.16s ease;
+}
+
+.streak-share:hover {
+  background: rgba(255, 170, 90, 0.28);
+}
+
+@keyframes streak-share-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* The figure carries the number and the spark burst anchored to it. */
 .streak-figure {
   position: relative;
@@ -5602,6 +5732,78 @@ html[data-m3="on"] #streak-chip:hover {
   opacity: 0;
   animation: streak-dust var(--dur, 3s) linear var(--delay, 0ms) infinite;
   transform: scale(var(--s, 1));
+}
+
+/* Fireworks: each rocket climbs from below the screen to its own peak, then
+   its ::after detonates into a shell of light at the top of the flight. The
+   boom delay equals launch delay plus flight time, set per rocket in JS. */
+.streak-rockets {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.streak-rockets i {
+  position: absolute;
+  left: var(--left, 50%);
+  bottom: -16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, #fff6dd, #ffb054 75%);
+  box-shadow: 0 0 12px 2px rgba(255, 170, 80, 0.65);
+  opacity: 0;
+  animation: streak-rocket var(--dur, 0.9s) cubic-bezier(0.5, 0, 0.9, 0.5) var(--delay, 0ms) both;
+}
+
+.streak-rockets i::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150px;
+  height: 150px;
+  margin: -75px 0 0 -75px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(255, 244, 214, 0.9) 0%, rgba(255, 176, 84, 0.5) 26%, transparent 62%);
+  transform: scale(0.05);
+  opacity: 0;
+  animation: streak-boom 0.6s ease-out var(--boom, 1.1s) both;
+}
+
+@keyframes streak-rocket {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  8% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(calc(-1 * var(--peak, 340px)));
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--peak, 340px)));
+  }
+}
+
+@keyframes streak-boom {
+  0% {
+    transform: scale(0.05);
+    opacity: 0;
+  }
+  18% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
 }
 
 /* Sunburst rays wake behind the flame on the payoff and turn for the scene. */
@@ -6013,7 +6215,24 @@ html[data-motion="snappy"] #streak-chip.streak-ack {
   .streak-rays,
   .streak-rain i,
   .streak-dust i,
+  .streak-rockets i,
+  .streak-rockets i::after,
   .streak-card::before {
+    animation: none;
+  }
+
+  /* The share button's entrance is its only animation; without it the base
+     opacity would leave the button invisible, so settle it at once. */
+  .streak-share {
+    animation: none;
+    opacity: 1;
+  }
+
+  body.streak-shake {
+    animation: none;
+  }
+
+  #streak-chip.at-risk svg {
     animation: none;
   }
 

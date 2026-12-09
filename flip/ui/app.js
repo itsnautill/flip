@@ -334,6 +334,15 @@
     var streak = Number(streakFocus.streak) || 0;
     streakCount.textContent = String(streak);
     streakChip.classList.toggle("empty", streak === 0);
+    /* A streak survives until the end of today: while today still owes its ten
+       minutes, yesterday's run is on borrowed time, so the flame frosts over
+       until a real session lands. */
+    var atRisk = streak > 0 && (Number(streakFocus.todaySecs) || 0) < 600;
+    streakChip.classList.toggle("at-risk", atRisk);
+    var t = window.I18n ? window.I18n.t : function (s) { return s; };
+    streakChip.title = atRisk
+      ? t("Ten minutes of focus a day keeps the streak alive.")
+      : t("Study streak");
   }
 
   function streakRow(label, value) {
@@ -344,6 +353,32 @@
     strong.textContent = value;
     row.appendChild(strong);
     return row;
+  }
+
+  /* The brag line: one flame, the count, and where it lives. Written to the
+     clipboard so it can be pasted anywhere; the toast confirms it left. */
+  function shareStreak(count) {
+    var t = window.I18n ? window.I18n.t : function (s) { return s; };
+    var text = "🔥 " + count + " " + t("day streak") + " — Flip";
+    var done = function () {
+      Board.toast(t("Copied to clipboard"), { duration: 2200 });
+    };
+    var fallback = function () {
+      var box = document.createElement("textarea");
+      box.value = text;
+      box.setAttribute("readonly", "");
+      box.style.position = "fixed";
+      box.style.opacity = "0";
+      document.body.appendChild(box);
+      box.select();
+      try { document.execCommand("copy"); done(); } catch (_) { /* nothing to do */ }
+      box.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
   }
 
   function closeStreakPop() {
@@ -421,6 +456,27 @@
     note.className = "streak-pop-note";
     note.textContent = t("Ten minutes of focus a day keeps the streak alive.");
     streakPop.appendChild(note);
+
+    /* The run is on the line today: say so in warning colours, above the
+       share row. */
+    var atRisk = (Number(focus.streak) || 0) > 0 &&
+      (Number(focus.todaySecs) || 0) < 600;
+    if (atRisk) {
+      var risk = document.createElement("p");
+      risk.className = "streak-pop-risk";
+      risk.textContent = t("Ten minutes today keeps it alive. Go study!");
+      streakPop.appendChild(risk);
+    }
+
+    var share = document.createElement("button");
+    share.className = "streak-pop-share";
+    share.type = "button";
+    share.textContent = t("Share");
+    share.addEventListener("click", function () {
+      shareStreak(Number(focus.streak) || 0);
+      closeStreakPop();
+    });
+    streakPop.appendChild(share);
 
     document.body.appendChild(streakPop);
 
@@ -3376,6 +3432,7 @@
     clearTimeout(streakCueTimer);
     streakCueSounds.forEach(clearTimeout);
     streakCueSounds.length = 0;
+    document.body.classList.remove("streak-shake");
     if (!streakCue) return;
     var cue = streakCue;
     streakCue = null;
@@ -3431,7 +3488,7 @@
     /* Ambient embers rise across the whole screen, so the room itself is in
        on the celebration, not just the card. */
     var dust = Board.el("span", "streak-dust");
-    for (var d = 0; d < 24; d++) {
+    for (var d = 0; d < 36; d++) {
       var mote = Board.el("i");
       mote.style.setProperty("--left", Math.round(Math.random() * 100) + "%");
       mote.style.setProperty("--dur", (2.6 + Math.random() * 2.2).toFixed(2) + "s");
@@ -3440,6 +3497,23 @@
       dust.appendChild(mote);
     }
     cue.appendChild(dust);
+
+    /* Fireworks: rockets climb the screen edges and detonate against the top
+       of the sky right on the payoff beats. Milestones send up a third. */
+    var rockets = Board.el("span", "streak-rockets");
+    var shots = milestone ? [8, 30, 62] : [14, 68];
+    for (var f = 0; f < shots.length; f++) {
+      var rocket = Board.el("i");
+      var flight = 0.85 + f * 0.14;
+      var lift = 260 + f * 180;
+      rocket.style.setProperty("--left", shots[f] + "%");
+      rocket.style.setProperty("--delay", Math.round(220 + f * 170) + "ms");
+      rocket.style.setProperty("--dur", flight.toFixed(2) + "s");
+      rocket.style.setProperty("--boom", (220 + f * 170 + flight * 1000).toFixed(0) + "ms");
+      rocket.style.setProperty("--peak", Math.round(lift) + "px");
+      rockets.appendChild(rocket);
+    }
+    cue.appendChild(rockets);
 
     /* Sunburst rays wake behind the flame on the payoff beat and keep turning
        for the rest of the scene — brighter for a milestone. */
@@ -3520,6 +3594,16 @@
     card.appendChild(figure);
     card.appendChild(Board.el("span", "streak-label", t("day streak")));
     if (milestone) card.appendChild(Board.el("span", "streak-title", t(milestone)));
+    var share = document.createElement("button");
+    share.className = "streak-share";
+    share.type = "button";
+    share.textContent = t("Share");
+    share.addEventListener("click", function (event) {
+      event.stopPropagation();
+      shareStreak(count);
+      closeStreakCue();
+    });
+    card.appendChild(share);
     cue.appendChild(card);
     cue.addEventListener("click", closeStreakCue);
     document.body.appendChild(cue);
@@ -3528,12 +3612,25 @@
     /* The celebration has its own voice: a soft catch at ignition, the confirm
        beat with a tactile snap on the payoff, a bell on top for milestones.
        All auditioned, so muting one cue cannot mute the cutscene. */
+    /* The whole room jolts on the payoff: one short camera shake on the app
+       itself, removed the moment the cue leaves. */
+    document.body.classList.remove("streak-shake");
+    void document.body.offsetWidth;
+    document.body.classList.add("streak-shake");
+
     playSound("launch", true);
     streakCueSounds.push(setTimeout(function () {
       if (!streakCue) return;
       playSound("confirm", true);
       playSound("snap", true);
     }, 1180));
+    /* Each detonation gets its own pop, landing where the rocket's boom lands. */
+    var pops = milestone ? [1250, 1440, 1630] : [1250, 1440];
+    pops.forEach(function (at) {
+      streakCueSounds.push(setTimeout(function () {
+        if (streakCue) playSound("snap", true);
+      }, at));
+    });
     if (milestone) {
       streakCueSounds.push(setTimeout(function () {
         if (streakCue) playSound("chime", true);

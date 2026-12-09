@@ -968,16 +968,25 @@
   function stampOf(next) {
     var timer = next.timer || {};
     var dash = next.dashboard || { order: [], hidden: [] };
+    /* The clock's h/m/s are left out on purpose: they change every second, and
+       rebuilding the grid for each tick threw away and re-grew the wavy
+       progress bars every second. The running clock is ticked in place. */
     return [
       next.focusActive,
       next.focusSecs,
       timer.state,
-      timer.h,
-      timer.m,
-      timer.s,
       dash.order.join(","),
       dash.hidden.join(","),
     ].join("|");
+  }
+
+  /* While a session runs, the only thing that changes each second is the
+     focus clock's text, so it is written straight onto the existing element
+     instead of rebuilding every widget around it. */
+  function tickFocusClock(timer) {
+    if (!grid || !timer) return;
+    var clock = grid.querySelector(".widget-focus .focus-clock");
+    if (clock) clock.textContent = timer.h + ":" + timer.m + ":" + timer.s;
   }
 
   function onSnapshot(next) {
@@ -997,6 +1006,8 @@
     signature = stamp;
     if (!changed) {
       if (nameChanged && visible && boardView) fillHeader();
+      else if (visible && next.focusActive && next.timer &&
+               next.timer.state === "running") tickFocusClock(next.timer);
       return;
     }
     if (visible) {

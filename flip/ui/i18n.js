@@ -150,6 +150,10 @@
     "Next month": "Tháng sau",
     "focused": "đã tập trung",
     "day streak": "ngày liên tiếp",
+    "Share": "Chia sẻ",
+    "Copied to clipboard": "Đã sao chép vào bộ nhớ tạm",
+    "Ten minutes today keeps it alive. Go study!":
+      "Mười phút hôm nay sẽ giữ chuỗi. Vào học thôi!",
     "Plan it for tonight?": "Lên kế hoạch cho tối nay?",
     "overdue": "quá hạn",
     "now": "bây giờ",
