@@ -3431,7 +3431,7 @@
     /* Ambient embers rise across the whole screen, so the room itself is in
        on the celebration, not just the card. */
     var dust = Board.el("span", "streak-dust");
-    for (var d = 0; d < 14; d++) {
+    for (var d = 0; d < 24; d++) {
       var mote = Board.el("i");
       mote.style.setProperty("--left", Math.round(Math.random() * 100) + "%");
       mote.style.setProperty("--dur", (2.6 + Math.random() * 2.2).toFixed(2) + "s");
@@ -3441,11 +3441,34 @@
     }
     cue.appendChild(dust);
 
-    /* Shockwave rings bloom past the card on the payoff beat. */
+    /* Sunburst rays wake behind the flame on the payoff beat and keep turning
+       for the rest of the scene — brighter for a milestone. */
+    var rays = Board.el("span", "streak-rays");
+    cue.appendChild(rays);
+
+    /* Shockwave rings bloom past the card; a milestone earns a third. */
     var ring1 = Board.el("span", "streak-ring");
     var ring2 = Board.el("span", "streak-ring late");
     cue.appendChild(ring1);
     cue.appendChild(ring2);
+    if (milestone) cue.appendChild(Board.el("span", "streak-ring last"));
+
+    /* A milestone rains fire from the top of the screen after the payoff. */
+    if (milestone) {
+      var rain = Board.el("span", "streak-rain");
+      for (var r = 0; r < 12; r++) {
+        var drop = Board.el("i");
+        drop.style.setProperty("--left", Math.round(Math.random() * 100) + "%");
+        drop.style.setProperty("--dur", (1.6 + Math.random() * 1.4).toFixed(2) + "s");
+        drop.style.setProperty("--delay", Math.round(1400 + Math.random() * 1100) + "ms");
+        drop.style.setProperty("--s", (0.5 + Math.random() * 0.9).toFixed(2));
+        rain.appendChild(drop);
+      }
+      cue.appendChild(rain);
+    }
+
+    /* The white-hot frame: one light bloom over everything on the payoff. */
+    cue.appendChild(Board.el("span", "streak-flash"));
 
     var card = Board.el("div", "streak-card");
     var flame = Board.el("span", "streak-flame");
@@ -3475,22 +3498,25 @@
     flame.appendChild(sparks);
     card.appendChild(flame);
 
-    /* The figure carries the number and the burst that answers it: the burst
-       fires from the number's centre the moment the count finishes climbing. */
+    /* The figure carries the number and two waves of burst sparks anchored to
+       it: the first fires the moment the count lands, the second answers it. */
     var figure = Board.el("span", "streak-figure");
     var number = Board.el("span", "streak-count", "0");
-    var burst = Board.el("span", "streak-burst");
-    for (var j = 0; j < 16; j++) {
-      var bit = Board.el("i");
-      var out = (j / 16) * Math.PI * 2 + Math.random() * 0.3;
-      var reach = 46 + Math.random() * 66;
-      bit.style.setProperty("--x", Math.round(Math.cos(out) * reach) + "px");
-      bit.style.setProperty("--y", Math.round(Math.sin(out) * reach) + "px");
-      bit.style.setProperty("--s", (0.5 + Math.random() * 0.8).toFixed(2));
-      burst.appendChild(bit);
+    for (var wave = 0; wave < 2; wave++) {
+      var burst = Board.el("span", "streak-burst" + (wave ? " late" : ""));
+      for (var j = 0; j < 16; j++) {
+        var bit = Board.el("i");
+        var out = (j / 16) * Math.PI * 2 + Math.random() * 0.3;
+        var reach = (wave ? 34 : 46) + Math.random() * 66;
+        bit.style.setProperty("--x", Math.round(Math.cos(out) * reach) + "px");
+        bit.style.setProperty("--y", Math.round(Math.sin(out) * reach) + "px");
+        bit.style.setProperty("--s", (0.5 + Math.random() * 0.8).toFixed(2));
+        burst.appendChild(bit);
+      }
+      figure.appendChild(burst);
     }
+    /* The number paints above its sparks. */
     figure.appendChild(number);
-    figure.appendChild(burst);
     card.appendChild(figure);
     card.appendChild(Board.el("span", "streak-label", t("day streak")));
     if (milestone) card.appendChild(Board.el("span", "streak-title", t(milestone)));
@@ -3500,11 +3526,13 @@
     streakCue = cue;
 
     /* The celebration has its own voice: a soft catch at ignition, the confirm
-       beat on the payoff, a bell on top for milestones. All auditioned, so
-       muting one cue cannot mute the cutscene. */
+       beat with a tactile snap on the payoff, a bell on top for milestones.
+       All auditioned, so muting one cue cannot mute the cutscene. */
     playSound("launch", true);
     streakCueSounds.push(setTimeout(function () {
-      if (streakCue) playSound("confirm", true);
+      if (!streakCue) return;
+      playSound("confirm", true);
+      playSound("snap", true);
     }, 1180));
     if (milestone) {
       streakCueSounds.push(setTimeout(function () {
@@ -3524,7 +3552,7 @@
       if (progress < 1) window.requestAnimationFrame(tick);
     }
     window.requestAnimationFrame(tick);
-    streakCueTimer = setTimeout(closeStreakCue, milestone ? 5200 : 3800);
+    streakCueTimer = setTimeout(closeStreakCue, milestone ? 6000 : 4200);
   }
 
   function celebrateStreak(count) {

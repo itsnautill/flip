@@ -5247,7 +5247,25 @@ html[data-touch="on"] .cue-row {
   box-shadow:
     0 24px 70px rgba(0, 0, 0, 0.45),
     inset 0 1px 0 rgba(255, 200, 140, 0.16);
-  animation: streak-card-in 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+  animation:
+    streak-card-in 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.1) both,
+    streak-kick 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) 1.16s;
+}
+
+/* The camera kick: the card itself takes the hit of the payoff. */
+@keyframes streak-kick {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.05) translateY(-2px);
+  }
+  62% {
+    transform: scale(0.986) translateY(1px);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .streak-flame {
@@ -5436,7 +5454,22 @@ html[data-m3="on"] #streak-chip:hover {
   color: #ffe9c4;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 4px 20px rgba(255, 140, 50, 0.5);
-  animation: streak-count-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) 0.82s both;
+  animation:
+    streak-count-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) 0.82s both,
+    streak-count-glow 1.8s ease-in-out 1.7s infinite;
+}
+
+/* After landing, the number breathes with the fire's light. */
+@keyframes streak-count-glow {
+  0%,
+  100% {
+    text-shadow: 0 4px 20px rgba(255, 140, 50, 0.5);
+  }
+  50% {
+    text-shadow:
+      0 4px 30px rgba(255, 160, 60, 0.95),
+      0 0 20px rgba(255, 186, 92, 0.5);
+  }
 }
 
 .streak-label {
@@ -5446,8 +5479,11 @@ html[data-m3="on"] #streak-chip:hover {
   color: rgba(255, 226, 190, 0.72);
 }
 
-/* The milestone headline: a warm pill that stamps in a beat after the number. */
+/* The milestone headline: a warm pill that stamps in a beat after the number,
+   then takes one shine sweep, like light glancing off a medal. */
 .streak-title {
+  position: relative;
+  overflow: hidden;
   margin-top: 4px;
   padding: 5px 14px;
   border-radius: 999px;
@@ -5458,6 +5494,24 @@ html[data-m3="on"] #streak-chip:hover {
   letter-spacing: 0.06em;
   color: #ffdfae;
   animation: streak-title-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) 1.25s both;
+}
+
+.streak-title::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(105deg, transparent, rgba(255, 244, 224, 0.5), transparent);
+  transform: translateX(-130%) skewX(-18deg);
+  animation: streak-shine 0.9s ease-out 1.75s both;
+}
+
+@keyframes streak-shine {
+  to {
+    transform: translateX(320%) skewX(-18deg);
+  }
 }
 
 /* Milestones burn bigger: a hotter halo and a brighter rim on the card. */
@@ -5498,6 +5552,12 @@ html[data-m3="on"] #streak-chip:hover {
   animation: streak-burst 0.75s cubic-bezier(0.16, 0.8, 0.3, 1) 1.18s both;
 }
 
+/* The second wave answers the first, tighter and faster. */
+.streak-burst.late i {
+  animation-delay: 1.42s;
+  animation-duration: 0.6s;
+}
+
 /* Shockwave rings bloom past the card on the payoff beat. */
 .streak-ring {
   position: absolute;
@@ -5516,6 +5576,11 @@ html[data-m3="on"] #streak-chip:hover {
 .streak-ring.late {
   border-color: rgba(255, 204, 138, 0.34);
   animation-delay: 1.34s;
+}
+
+.streak-ring.last {
+  border-color: rgba(255, 226, 180, 0.42);
+  animation-delay: 1.58s;
 }
 
 /* Ambient embers drift up across the whole screen for the whole scene. */
@@ -5537,6 +5602,116 @@ html[data-m3="on"] #streak-chip:hover {
   opacity: 0;
   animation: streak-dust var(--dur, 3s) linear var(--delay, 0ms) infinite;
   transform: scale(var(--s, 1));
+}
+
+/* Sunburst rays wake behind the flame on the payoff and turn for the scene. */
+.streak-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 620px;
+  height: 620px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 176, 88, 0.16) 0deg 5deg,
+    transparent 5deg 16deg
+  );
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 60%);
+  mask-image: radial-gradient(circle, #000 0%, transparent 60%);
+  opacity: 0;
+  pointer-events: none;
+  animation:
+    streak-rays-spin 16s linear infinite,
+    streak-rays-in 0.7s ease-out 1.05s both;
+}
+
+.streak-cue.is-milestone .streak-rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 190, 105, 0.26) 0deg 5deg,
+    transparent 5deg 14deg
+  );
+}
+
+@keyframes streak-rays-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes streak-rays-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The white-hot frame: one bloom of light over everything on the payoff. */
+.streak-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 46%,
+    rgba(255, 216, 152, 0.5),
+    rgba(255, 140, 50, 0.16) 42%,
+    transparent 72%
+  );
+  opacity: 0;
+  animation: streak-flash 0.42s ease-out 1.16s both;
+}
+
+@keyframes streak-flash {
+  0% {
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* A milestone rains fire from the top of the screen after the payoff. */
+.streak-rain {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.streak-rain i {
+  position: absolute;
+  top: -16px;
+  left: var(--left, 50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffe6ad, #ff9d3f 70%);
+  opacity: 0;
+  animation: streak-rain var(--dur, 2s) cubic-bezier(0.3, 0, 0.7, 1) var(--delay, 0ms) both;
+  transform: scale(var(--s, 1));
+}
+
+@keyframes streak-rain {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(var(--s, 1));
+  }
+  10% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(76vh) scale(calc(var(--s, 1) * 0.55));
+  }
 }
 
 .streak-sparks {
@@ -5799,7 +5974,8 @@ html[data-m3="on"] #streak-chip:hover {
 
 /* Snappy is the accessibility switch: the card appears, nothing moves. */
 html[data-motion="snappy"] .streak-cue,
-html[data-motion="snappy"] .streak-cue * {
+html[data-motion="snappy"] .streak-cue *,
+html[data-motion="snappy"] .streak-cue .streak-title::after {
   animation: none !important;
 }
 
@@ -5830,9 +6006,12 @@ html[data-motion="snappy"] #streak-chip.streak-ack {
   .streak-flame .flame-inner,
   .streak-count,
   .streak-title,
+  .streak-title::after,
   .streak-sparks i,
   .streak-burst i,
   .streak-ring,
+  .streak-rays,
+  .streak-rain i,
   .streak-dust i,
   .streak-card::before {
     animation: none;
