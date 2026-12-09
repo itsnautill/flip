@@ -1638,6 +1638,52 @@
 
     /* ---- general ---- */
 
+    /* Language sits alone at the top; everything else belongs to a group. */
+
+    generalPane.appendChild(
+      settingRow(
+        "Language",
+        segControl(
+          "Language",
+          [["en", "English"], ["vi", "Tiếng Việt"]],
+          currentLang,
+          function (value) {
+            if (value === currentLang) return;
+            /* The dialog will not be closed in the usual way, so an accent that
+               is still only a preview is saved before the page reloads. */
+            commitAccent();
+            var overlay = languageOverlay();
+            try {
+              /* The page is about to rebuild itself, so the dialog is asked for
+                 again on the other side of the reload. */
+              window.sessionStorage.setItem(LANG_REOPEN_KEY, "general");
+              window.sessionStorage.setItem(QUIET_BOOT_KEY, "1");
+            } catch (_) {
+              /* private mode: the language still changes, the dialog just closes */
+            }
+            invoke("set_language", { language: value })
+              .then(function () {
+                window.location.reload();
+              })
+              .catch(function (err) {
+                console.error("flip: set_language failed", err);
+                try {
+                  window.sessionStorage.removeItem(LANG_REOPEN_KEY);
+                  window.sessionStorage.removeItem(QUIET_BOOT_KEY);
+                } catch (_) {
+                  /* nothing to clean up */
+                }
+                if (overlay && overlay.parentNode) {
+                  overlay.parentNode.removeChild(overlay);
+                }
+              });
+          }
+        )
+      )
+    );
+
+    generalPane.appendChild(Board.el("h3", "", "Clock & calendar"));
+
     generalPane.appendChild(
       settingRow(
         "Clock",
@@ -1717,6 +1763,8 @@
       )
     );
 
+    generalPane.appendChild(Board.el("h3", "", "Motion & effects"));
+
     generalPane.appendChild(
       settingRow(
         "Streak effects",
@@ -1734,48 +1782,6 @@
           }
         ),
         "What plays when your study streak grows."
-      )
-    );
-
-    generalPane.appendChild(
-      settingRow(
-        "Language",
-        segControl(
-          "Language",
-          [["en", "English"], ["vi", "Tiếng Việt"]],
-          currentLang,
-          function (value) {
-            if (value === currentLang) return;
-            /* The dialog will not be closed in the usual way, so an accent that
-               is still only a preview is saved before the page reloads. */
-            commitAccent();
-            var overlay = languageOverlay();
-            try {
-              /* The page is about to rebuild itself, so the dialog is asked for
-                 again on the other side of the reload. */
-              window.sessionStorage.setItem(LANG_REOPEN_KEY, "general");
-              window.sessionStorage.setItem(QUIET_BOOT_KEY, "1");
-            } catch (_) {
-              /* private mode: the language still changes, the dialog just closes */
-            }
-            invoke("set_language", { language: value })
-              .then(function () {
-                window.location.reload();
-              })
-              .catch(function (err) {
-                console.error("flip: set_language failed", err);
-                try {
-                  window.sessionStorage.removeItem(LANG_REOPEN_KEY);
-                  window.sessionStorage.removeItem(QUIET_BOOT_KEY);
-                } catch (_) {
-                  /* nothing to clean up */
-                }
-                if (overlay && overlay.parentNode) {
-                  overlay.parentNode.removeChild(overlay);
-                }
-              });
-          }
-        )
       )
     );
 
@@ -1824,6 +1830,7 @@
     /* The floating clock is a desktop idea: a phone has nothing to float
        above. Rust owns the second window; this switch only asks for it. */
     if (!ANDROID) {
+      generalPane.appendChild(Board.el("h3", "", "Desktop"));
       generalPane.appendChild(
         settingRow(
           "Overlay clock",
