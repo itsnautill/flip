@@ -11,6 +11,7 @@ pub mod timer;
 pub mod update;
 #[cfg(desktop)]
 pub mod window_state;
+pub mod overlay;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -237,6 +238,17 @@ pub fn run() {
     #[cfg(any(not(desktop), debug_assertions))]
     let builder = builder.on_page_load(|_webview, _payload| {});
 
+    /* When the main window goes, the whole app goes with it — the clock
+       overlay alone must not keep a headless Flip alive. */
+    #[cfg(desktop)]
+    let builder = builder.on_window_event(|window, event| {
+        if window.label() == "main" {
+            if let tauri::WindowEvent::Destroyed = event {
+                window.app_handle().exit(0);
+            }
+        }
+    });
+
     builder
         .setup(|app| {
             let identifier_dir = app.path().app_config_dir().ok();
@@ -287,8 +299,19 @@ pub fn run() {
             #[cfg(desktop)]
             window_state::restore(app.handle(), &data_dir);
 
+            /* The overlay comes back on launch if it was on when the app was
+            last closed. The flag is read before `core` moves into the shared
+            state below. */
+            #[cfg(desktop)]
+            let wants_overlay = core.settings.overlay;
+
             let shared: SharedCore = Arc::new(Mutex::new(core));
             app.manage(Arc::clone(&shared));
+
+            #[cfg(desktop)]
+            if wants_overlay {
+                overlay::open(app.handle());
+            }
             /* Discord lives on the desktop; phones have no such IPC socket. */
             #[cfg(desktop)]
             app.manage(discord::spawn());
@@ -332,6 +355,7 @@ pub fn run() {
             commands::toggle_fullscreen,
             commands::exit_fullscreen,
             commands::set_on_top,
+            commands::set_overlay,
             commands::set_orientation,
             commands::set_immersive,
             commands::get_board,

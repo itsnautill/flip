@@ -622,6 +622,32 @@ pub fn set_on_top(app: AppHandle, core: State<'_, SharedCore>, on: bool) -> bool
     }
 }
 
+/// Desktop only: the floating clock overlay, a small always-on-top window the
+/// user can drag and resize. A phone has no windows to float, so there it
+/// answers `false` and the switch stays off.
+#[tauri::command]
+pub async fn set_overlay(app: AppHandle, core: State<'_, SharedCore>, on: bool) -> Result<Snapshot, String> {
+    /* Windows only: the window build has to happen away from the main thread
+       (a sync command would deadlock it) — an async command is what Tauri
+       wants here. */
+    #[cfg(desktop)]
+    {
+        let snapshot = change(&core, |s| s.overlay = on);
+        if on {
+            crate::overlay::open(&app);
+        } else {
+            crate::overlay::close(&app);
+        }
+        Ok(snapshot)
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = app;
+        /* A phone has nothing to float the clock above. */
+        Ok(change(&core, |s| s.overlay = false))
+    }
+}
+
 /* ----------------------------------------------------------- phone orientation */
 
 /// Asks the Android activity for landscape or portrait. A desktop window has no

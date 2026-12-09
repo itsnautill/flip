@@ -241,6 +241,9 @@ pub struct Settings {
     pub peer_code: String,
     /// Keeps both boards level without pressing anything.
     pub sync_auto: bool,
+    /// The floating clock overlay stays above everything while this is on.
+    #[serde(default)]
+    pub overlay: bool,
 }
 
 /// A setting that arrived after the first release is on unless the file says
@@ -283,6 +286,7 @@ impl Default for Settings {
             sync_code: String::new(),
             peer_code: String::new(),
             sync_auto: true,
+            overlay: false,
         }
     }
 }

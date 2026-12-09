@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Flip overlay</title>
+<style>
+  /* The overlay window is transparent; the card is the whole visible thing. */
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+  }
+
+  .card {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border-radius: 20px;
+    background: #17191d;
+    color: #f4f6f8;
+    font-family: "Google Sans Flex", "Segoe UI", system-ui, -apple-system, sans-serif;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+    container-type: size;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: default;
+    overflow: hidden;
+  }
+
+  .time {
+    font-size: clamp(18px, 46cqh, 88px);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .ampm {
+    font-size: .38em;
+    font-weight: 600;
+    margin-left: .3em;
+    color: #9fb3c0;
+    letter-spacing: .06em;
+  }
+
+  .timer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: clamp(9px, 15cqh, 18px);
+    font-weight: 600;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: #cfe9e6;
+    white-space: nowrap;
+  }
+
+  .tag {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .14);
+    color: #eef7f6;
+    font-size: .82em;
+    letter-spacing: .04em;
+    text-transform: lowercase;
+  }
+
+  .hidden { display: none; }
+
+  /* Hover tools: the opacity slider and the close cross. They stay out of the
+     way until the pointer comes near, so the overlay reads as just a clock. */
+  .tools {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity .15s ease;
+  }
+
+  .card:hover .tools { opacity: 1; }
+
+  .tools input[type="range"] {
+    width: 88px;
+    accent-color: #35b8ac;
+    cursor: pointer;
+  }
+
+  .tools button {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .14);
+    color: #f4f6f8;
+    font: 600 13px/1 "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+  }
+
+  .tools button:hover { background: rgba(255, 255, 255, .28); }
+</style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="time" id="time"><span id="hh">--</span>:<span id="mm">--</span><span class="ampm" id="ampm"></span></div>
+    <div class="timer hidden" id="timerRow"><span id="timerVal"></span><span class="tag" id="timerTag"></span></div>
+    <div class="tools">
+      <input type="range" id="opacity" min="20" max="100" step="1" value="100" title="Opacity" aria-label="Overlay opacity" />
+      <button id="close" title="Close" aria-label="Close overlay">&times;</button>
+    </div>
+  </div>
+<script>
+(function () {
+  "use strict";
+
+  var tauri = window.__TAURI__ || {};
+  var invoke = tauri.core ? tauri.core.invoke : null;
+  var currentWindow = tauri.window && tauri.window.getCurrentWindow
+    ? tauri.window.getCurrentWindow()
+    : null;
+
+  var card = document.getElementById("card");
+  var hh = document.getElementById("hh");
+  var mm = document.getElementById("mm");
+  var ampm = document.getElementById("ampm");
+  var timerRow = document.getElementById("timerRow");
+  var timerVal = document.getElementById("timerVal");
+  var timerTag = document.getElementById("timerTag");
+  var slider = document.getElementById("opacity");
+
+  var TAGS = { en: "focus", vi: "tập trung" };
+
+  /* ---- opacity: 20-100, remembered on this computer ---- */
+  var saved = Number(localStorage.getItem("flip-overlay-opacity"));
+  if (!(saved >= 20 && saved <= 100)) saved = 100;
+  slider.value = String(saved);
+
+  function applyOpacity() {
+    card.style.opacity = String(Number(slider.value) / 100);
+    localStorage.setItem("flip-overlay-opacity", slider.value);
+  }
+  slider.addEventListener("input", applyOpacity);
+  applyOpacity();
+
+  /* ---- drag: press anywhere except the tools and throw the window ---- */
+  card.addEventListener("pointerdown", function (event) {
+    if (event.button !== 0) return;
+    if (event.target.closest("input, button")) return;
+    if (currentWindow && currentWindow.startDragging) currentWindow.startDragging();
+  });
+
+  /* ---- close = switch the overlay off for real ---- */
+  document.getElementById("close").addEventListener("click", function () {
+    if (invoke) invoke("set_overlay", { on: false }).catch(function () {});
+  });
+
+  /* ---- the clock itself: a fresh snapshot every half second ---- */
+  function paint(snap) {
+    if (!snap) return;
+    var clock = snap.clock || {};
+    hh.textContent = clock.h != null ? clock.h : "--";
+    mm.textContent = clock.m != null ? clock.m : "--";
+    ampm.textContent = clock.is12h ? (clock.pm ? "PM" : "AM") : "";
+
+    var timer = snap.timer || {};
+    var live = timer.state === "running" || timer.state === "paused";
+    timerRow.classList.toggle("hidden", !live);
+    if (!live) return;
+    timerVal.textContent = timer.showHours
+      ? timer.h + ":" + timer.m + ":" + timer.s
+      : timer.m + ":" + timer.s;
+    var tag = snap.focusActive ? TAGS[snap.language] || TAGS.en : "";
+    timerTag.textContent = tag;
+    timerTag.classList.toggle("hidden", !tag);
+  }
+
+  if (!invoke) {
+    /* Outside Tauri (a stray browser tab): fall back to the local clock. */
+    setInterval(function () {
+      var now = new Date();
+      hh.textContent = String(now.getHours() % 12 || 12).padStart(2, "0");
+      mm.textContent = String(now.getMinutes()).padStart(2, "0");
+      ampm.textContent = now.getHours() >= 12 ? "PM" : "AM";
+    }, 500);
+    return;
+  }
+
+  var tick = function () {
+    invoke("get_snapshot").then(paint).catch(function () {});
+  };
+  tick();
+  setInterval(tick, 500);
+})();
+</script>
+</body>
+</html>

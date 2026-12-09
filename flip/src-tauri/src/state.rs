@@ -77,6 +77,8 @@ pub struct Snapshot {
     pub name_style: crate::settings::NameStyle,
     /// True while the running countdown is a focus session.
     pub focus_active: bool,
+    /// True while the floating clock overlay is open.
+    pub overlay: bool,
 }
 
 /// What the running countdown is being timed for, if anything.
@@ -198,6 +200,7 @@ impl Core {
             custom_name: self.settings.custom_name.clone(),
             name_style: self.settings.name_style.clone(),
             focus_active: self.focus_target.is_some(),
+            overlay: self.settings.overlay,
         }
     }
 

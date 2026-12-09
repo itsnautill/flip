@@ -1821,6 +1821,24 @@
       )
     );
 
+    /* The floating clock is a desktop idea: a phone has nothing to float
+       above. Rust owns the second window; this switch only asks for it. */
+    if (!ANDROID) {
+      generalPane.appendChild(
+        settingRow(
+          "Overlay clock",
+          switchControl("Overlay clock", snap.overlay === true, function (on) {
+            invoke("set_overlay", { on: on })
+              .then(render)
+              .catch(function (err) {
+                console.error("flip: set_overlay failed", err);
+              });
+          }),
+          "A small always-on-top clock you can drag anywhere and see over other apps. Hover it to change its opacity."
+        )
+      );
+    }
+
     /* ---- what this build sends, and what it never sends ---- */
 
     privacyPane.appendChild(

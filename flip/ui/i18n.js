@@ -899,6 +899,8 @@
     "A toast from developer mode": "Một thông báo từ chế độ nhà phát triển",
     "Snapshot in the console": "Bản chụp trạng thái đã vào console",
     "Could not read the snapshot": "Không đọc được bản chụp trạng thái",
+    "Overlay clock": "Đồng hồ nổi",
+    "A small always-on-top clock you can drag anywhere and see over other apps. Hover it to change its opacity.": "Đồng hồ nhỏ luôn nổi trên mọi thứ, kéo đi đâu cũng được để xem từ ứng dụng khác. Rê chuột lên để đổi độ mờ.",
   };
 
   /* Counts and durations are assembled at runtime, so they need rules. */
