@@ -66,8 +66,7 @@
         done: function () {
           return viewVisible("timetable");
         },
-        text:
-          "This guide happens in the real app - no slides. First stop: your timetable. Click the Timetable tab.",
+        text: "Welcome to Flip! Click the Timetable tab to begin.",
       },
       {
         target: function () {
@@ -79,9 +78,8 @@
           return window.Board ? window.Board.isModalOpen() : false;
         },
         text: emptyCell()
-          ? "Every box is a period. Click any empty box to put a subject there."
-          :
-            "First, build your week: pick your days and periods here. Every box they create is a period you can click - click an empty one to put a subject there.",
+          ? "Click any empty box to add a subject."
+          : "Build your week here: pick your days and periods.",
       },
       {
         target: function () {
@@ -90,7 +88,7 @@
         done: function () {
           return window.Board ? !window.Board.isModalOpen() : false;
         },
-        text: "The subject sheet: give it a name, pick a colour, then Save. Escape backs out.",
+        text: "Name it, pick a colour, then Save.",
       },
       {
         target: function () {
@@ -100,8 +98,7 @@
         done: function () {
           return Boolean(document.querySelector("#tt-grid.painting"));
         },
-        text:
-          "The colour row: pick a subject here, then click more boxes to paint them. The pin keeps this row in place.",
+        text: "Pick a subject here, then click boxes to paint them.",
       },
       {
         target: function () {
@@ -119,8 +116,7 @@
         done: function () {
           return viewVisible("stage");
         },
-        text:
-          "The week board: drag a task to another day to reschedule it. Week and List switch views. Now the fun part - the flip clock. Open the Timer.",
+        text: "Drag a task to another day to reschedule it. Then open the Timer.",
       },
       {
         target: function () {
@@ -134,8 +130,7 @@
           var toggle = document.getElementById("timer-toggle");
           return toggle && toggle.getAttribute("aria-pressed") === "true";
         },
-        text:
-          "Switch to Timer, then press play. The clock flips every second.",
+        text: "Press play - the clock flips every second.",
       },
       {
         target: function () {
@@ -153,8 +148,7 @@
         done: function () {
           return false;
         },
-        text:
-          "The cards rearrange with Arrange, and ? shows the shortcuts any time. That is the whole loop - happy studying!",
+        text: "That is the whole loop - happy studying!",
         last: true,
       },
     ];
@@ -246,10 +240,13 @@
 
     var foot = el("div", "tour-foot");
 
-    var skip = el("button", "btn small tour-skip", t("Skip tour"));
-    skip.type = "button";
-    skip.addEventListener("click", quit);
-    foot.appendChild(skip);
+    /* Skip lives on the first step only; Escape still leaves at any point. */
+    if (stepIndex === 0) {
+      var skip = el("button", "btn small tour-skip", t("Skip tour"));
+      skip.type = "button";
+      skip.addEventListener("click", quit);
+      foot.appendChild(skip);
+    }
 
     /* No Next: the tour advances when the step's action is done. The last
        step has nothing to do, so its Finish button is the click that ends

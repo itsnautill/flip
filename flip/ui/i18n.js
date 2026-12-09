@@ -402,29 +402,25 @@
     "Finish": "Hoàn thành",
     "Tour finished - press ? any time for shortcuts.":
       "Hết hướng dẫn - nhấn ? bất cứ lúc nào để xem phím tắt.",
-    "This guide happens in the real app - no slides. First stop: your timetable. Click the Timetable tab.":
-      "Hướng dẫn này diễn ra ngay trong ứng dụng - không có slide. Điểm dừng đầu: thời khóa biểu. Bấm tab Thời khóa biểu.",
-    "Every box is a period. Click any empty box to put a subject there.":
-      "Mỗi ô là một tiết. Bấm vào một ô trống bất kỳ để đặt môn vào đó.",
-    "First, build your week: pick your days and periods here. Every box they create is a period you can click - click an empty one to put a subject there.":
-      "Trước tiên, dựng tuần của bạn: chọn ngày và các tiết ở đây. Mỗi ô tạo ra là một tiết bạn có thể bấm - bấm vào ô trống để đặt môn vào đó.",
-    "The subject sheet: give it a name, pick a colour, then Save. Escape backs out.":
-      "Phiếu môn học: đặt tên, chọn màu, rồi Lưu. Escape để thoát.",
-    "The colour row: pick a subject here, then click more boxes to paint them. The pin keeps this row in place.":
-      "Hàng màu: chọn một môn ở đây, rồi bấm vào các ô khác để tô. Ghim giữ hàng này luôn hiển thị.",
+    "Welcome to Flip! Click the Timetable tab to begin.":
+      "Chào mừng đến Flip! Bấm tab Thời khóa biểu để bắt đầu.",
+    "Click any empty box to add a subject.":
+      "Bấm vào một ô trống bất kỳ để thêm môn học.",
+    "Build your week here: pick your days and periods.":
+      "Dựng tuần của bạn ở đây: chọn ngày và các tiết.",
+    "Name it, pick a colour, then Save.":
+      "Đặt tên, chọn màu, rồi Lưu.",
+    "Pick a subject here, then click boxes to paint them.":
+      "Chọn một môn ở đây, rồi bấm vào các ô để tô.",
     "Homework lives in Tasks. Open it.": "Bài tập nằm trong Công việc. Mở ra.",
-    "The week board: drag a task to another day to reschedule it. Week and List switch views.":
-      "Bảng tuần: kéo việc sang ngày khác để đổi lịch. Tuần và Danh sách đổi kiểu xem.",
-    "The week board: drag a task to another day to reschedule it. Week and List switch views. Now the fun part - the flip clock. Open the Timer.":
-      "Bảng tuần: kéo việc sang ngày khác để đổi lịch. Tuần và Danh sách đổi kiểu xem. Đến phần vui - đồng hồ lật. Mở Hẹn giờ.",
-    "Now the fun part - the flip clock. Open the Timer.":
-      "Đến phần vui - đồng hồ lật. Mở Hẹn giờ.",
-    "Switch to Timer, then press play. The clock flips every second.":
-      "Chuyển sang Hẹn giờ, rồi bấm phát. Đồng hồ lật từng giây.",
+    "Drag a task to another day to reschedule it. Then open the Timer.":
+      "Kéo việc sang ngày khác để đổi lịch. Rồi mở Hẹn giờ.",
+    "Press play - the clock flips every second.":
+      "Bấm phát - đồng hồ lật từng giây.",
     "Back to the dashboard - your day at a glance.":
       "Về lại tổng quan - cả ngày của bạn trên một trang.",
-    "The cards rearrange with Arrange, and ? shows the shortcuts any time. That is the whole loop - happy studying!":
-      "Các thẻ sắp xếp lại bằng Sắp xếp, và ? hiện phím tắt bất cứ lúc nào. Vậy là hết vòng lặp - học vui!",
+    "That is the whole loop - happy studying!":
+      "Vậy là hết vòng lặp - học vui!",
     "Step 1 of 10": "Bước 1 trên 10",
     "Step 2 of 10": "Bước 2 trên 10",
     "Step 3 of 10": "Bước 3 trên 10",
