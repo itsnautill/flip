@@ -1,10 +1,11 @@
 /* The guided tour — Flip's whole onboarding.
 
    It teaches the way games do: the app stays live, a spotlight finds the real
-   control, and the step completes when the user actually does the thing -
-   click the tab, click an empty slot, save the subject. Every step can also
-   just be stepped over with Next, and Skip leaves at any point. It opens by
-   itself on a fresh install and replays from Settings, under Guided tour.
+   control, and the step completes only when the user actually does the thing -
+   click the tab, click an empty slot, save the subject. There is no Next: the
+   only way forward is doing the step. Skip (and Escape) still leave at any
+   point so nobody is trapped. It opens by itself on a fresh install and
+   replays from Settings, under Guided tour.
 
    The overlay never swallows a click: the hole and the dim are pointer-events
    none, so the user is always using the real UI while the tour watches. */
@@ -22,7 +23,6 @@
   /* What done() read when the current step was shown. Only a change from
      this counts as the user doing the thing - otherwise steps whose condition
      already holds would skip themselves the moment they appeared. */
-  var doneBaseline = false;
   var pollTimer = null;
   var frame = 0;
 
@@ -48,10 +48,8 @@
 
   /* Each step: target finds the element to spotlight (null centres the
      bubble), done reports when the user has done the real thing, and text
-     teaches it. done is polled, but a step only auto-advances when its
-     condition turns true after the step was shown - a condition that already
-     holds (the sheet is closed, the view is open) waits for Next instead, so
-     steps never flash past on their own. */
+     teaches it. done is polled and the step advances the moment it holds -
+     there is no Next to wait for. */
   function buildSteps() {
     var viewVisible = function (id) {
       var view = document.getElementById(id);
@@ -119,19 +117,10 @@
           return document.querySelector("#tasks .day-col");
         },
         done: function () {
-          return false;
-        },
-        text:
-          "The week board: drag a task to another day to reschedule it. Week and List switch views.",
-      },
-      {
-        target: function () {
-          return document.getElementById("tab-timer");
-        },
-        done: function () {
           return viewVisible("stage");
         },
-        text: "Now the fun part - the flip clock. Open the Timer.",
+        text:
+          "The week board: drag a task to another day to reschedule it. Week and List switch views. Now the fun part - the flip clock. Open the Timer.",
       },
       {
         target: function () {
@@ -262,14 +251,15 @@
     skip.addEventListener("click", quit);
     foot.appendChild(skip);
 
-    var next = el(
-      "button",
-      "btn small primary",
-      step.last ? t("Finish") : t("Next")
-    );
-    next.type = "button";
-    next.addEventListener("click", advance);
-    foot.appendChild(next);
+    /* No Next: the tour advances when the step's action is done. The last
+       step has nothing to do, so its Finish button is the click that ends
+       the tour. */
+    if (step.last) {
+      var finish = el("button", "btn small primary", t("Finish"));
+      finish.type = "button";
+      finish.addEventListener("click", advance);
+      foot.appendChild(finish);
+    }
 
     bubble.appendChild(foot);
 
@@ -282,9 +272,6 @@
       bubble.classList.remove("enter");
       void bubble.offsetWidth;
       bubble.classList.add("enter");
-      /* Arm the step: whatever done() reads now is "not done yet", even when
-         it is already true - only a change after this advances on its own. */
-      doneBaseline = readDone();
     });
   }
 
@@ -309,8 +296,10 @@
 
   function checkDone() {
     if (!root) return;
-    if (readDone() !== true || doneBaseline === true) return;
-    doneBaseline = true;
+    /* A condition that already holds (a replay starting on the view the step
+       asks for) counts at once: with no Next button, waiting for a change
+       would strand the step. */
+    if (readDone() !== true) return;
     advance();
   }
 

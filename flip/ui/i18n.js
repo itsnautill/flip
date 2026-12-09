@@ -415,6 +415,8 @@
     "Homework lives in Tasks. Open it.": "Bài tập nằm trong Công việc. Mở ra.",
     "The week board: drag a task to another day to reschedule it. Week and List switch views.":
       "Bảng tuần: kéo việc sang ngày khác để đổi lịch. Tuần và Danh sách đổi kiểu xem.",
+    "The week board: drag a task to another day to reschedule it. Week and List switch views. Now the fun part - the flip clock. Open the Timer.":
+      "Bảng tuần: kéo việc sang ngày khác để đổi lịch. Tuần và Danh sách đổi kiểu xem. Đến phần vui - đồng hồ lật. Mở Hẹn giờ.",
     "Now the fun part - the flip clock. Open the Timer.":
       "Đến phần vui - đồng hồ lật. Mở Hẹn giờ.",
     "Switch to Timer, then press play. The clock flips every second.":
