@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
-  "notes": "Moving a timetable row onto another row's exact time slot now swaps the two rows instead of colliding, with Undo. Row names are never rewritten - whatever a row is called, it says that in every language. Translated the remove confirms, and the running-focus chip slides out of the header cleanly on the Timer tab. Toasts refresh in place instead of stacking, and every theme and accent hue now passes contrast checks.",
-  "url": "https://github.com/itsnautill/flip/releases/download/v1.4.0/Flip_1.4.0_x64-setup.exe"
+  "version": "1.5.0",
+  "notes": "Month calendar view, right-click menus with exact-time editing on lessons and tasks (Alt-drag snaps to the minute), the greeting name settings, and the Paper and Ember palettes now look properly different. Many speedups: the app idles without repainting, tabs and audio devices open faster, and the stripe that appeared after resizing a calendar block is gone.",
+  "url": "https://github.com/itsnautill/flip/releases/download/v1.5.0/Flip_1.5.0_x64-setup.exe"
 }
