@@ -3370,9 +3370,12 @@
   var lastStreak = null;
   var streakCue = null;
   var streakCueTimer = 0;
+  var streakCueSounds = [];
 
   function closeStreakCue() {
     clearTimeout(streakCueTimer);
+    streakCueSounds.forEach(clearTimeout);
+    streakCueSounds.length = 0;
     if (!streakCue) return;
     var cue = streakCue;
     streakCue = null;
@@ -3389,14 +3392,61 @@
     }
   }
 
-  /* The full cutscene: the flame catches, embers rise off it for the whole
-     scene, and the count stamps into focus once the fire is lit. It leaves on
-     its own, or on the first click. */
+  /* Round counts earn a headline: the fire burns bigger for a week, a month,
+     a year than it does for an ordinary Tuesday. */
+  function streakMilestone(count) {
+    var fixed = {
+      7: "One week",
+      14: "Two weeks",
+      21: "Three weeks",
+      30: "One month",
+      60: "Two months",
+      100: "100 days",
+      180: "Half a year",
+      365: "One year",
+      500: "500 days",
+      730: "Two years",
+      1000: "1000 days",
+    };
+    if (fixed[count]) return fixed[count];
+    if (count > 1000 && count % 100 === 0) return String(count) + " days";
+    return null;
+  }
+
+  /* The full cutscene, in three beats. Ignite: the room dims and the flame
+     catches from nothing. Payoff: the number slams in, a burst of sparks and
+     two shockwave rings answer the moment it lands, and the scene speaks —
+     a soft catch, then the confirm beat, a bell for milestones. Resolution:
+     the scene holds a moment longer for a milestone, then lifts away. */
   function showStreakCue(count) {
     closeStreakCue();
-    var cue = Board.el("div", "streak-cue");
+    count = Math.max(1, count);
+    var milestone = streakMilestone(count);
+    var t = window.I18n ? window.I18n.t : function (s) { return s; };
+
+    var cue = Board.el("div", "streak-cue" + (milestone ? " is-milestone" : ""));
     cue.setAttribute("role", "status");
     cue.setAttribute("aria-live", "polite");
+
+    /* Ambient embers rise across the whole screen, so the room itself is in
+       on the celebration, not just the card. */
+    var dust = Board.el("span", "streak-dust");
+    for (var d = 0; d < 14; d++) {
+      var mote = Board.el("i");
+      mote.style.setProperty("--left", Math.round(Math.random() * 100) + "%");
+      mote.style.setProperty("--dur", (2.6 + Math.random() * 2.2).toFixed(2) + "s");
+      mote.style.setProperty("--delay", Math.round(Math.random() * 1600) + "ms");
+      mote.style.setProperty("--s", (0.5 + Math.random() * 0.9).toFixed(2));
+      dust.appendChild(mote);
+    }
+    cue.appendChild(dust);
+
+    /* Shockwave rings bloom past the card on the payoff beat. */
+    var ring1 = Board.el("span", "streak-ring");
+    var ring2 = Board.el("span", "streak-ring late");
+    cue.appendChild(ring1);
+    cue.appendChild(ring2);
+
     var card = Board.el("div", "streak-card");
     var flame = Board.el("span", "streak-flame");
     flame.innerHTML = flameSVG();
@@ -3404,7 +3454,7 @@
        drifting for the whole scene, plus a short bright crackle at ignition.
        Each carries its own drift, size and pace through the CSS variables. */
     var sparks = Board.el("span", "streak-sparks");
-    for (var i = 0; i < 18; i++) {
+    for (var i = 0; i < 22; i++) {
       var spark = Board.el("i");
       var crackle = i < 5;
       var spread = crackle ? 2.4 : 1.15;
@@ -3424,26 +3474,57 @@
     }
     flame.appendChild(sparks);
     card.appendChild(flame);
-    var number = Board.el("span", "streak-count", String(Math.max(1, count)));
-    card.appendChild(number);
-    card.appendChild(Board.el("span", "streak-label", "day streak"));
+
+    /* The figure carries the number and the burst that answers it: the burst
+       fires from the number's centre the moment the count finishes climbing. */
+    var figure = Board.el("span", "streak-figure");
+    var number = Board.el("span", "streak-count", "0");
+    var burst = Board.el("span", "streak-burst");
+    for (var j = 0; j < 16; j++) {
+      var bit = Board.el("i");
+      var out = (j / 16) * Math.PI * 2 + Math.random() * 0.3;
+      var reach = 46 + Math.random() * 66;
+      bit.style.setProperty("--x", Math.round(Math.cos(out) * reach) + "px");
+      bit.style.setProperty("--y", Math.round(Math.sin(out) * reach) + "px");
+      bit.style.setProperty("--s", (0.5 + Math.random() * 0.8).toFixed(2));
+      burst.appendChild(bit);
+    }
+    figure.appendChild(number);
+    figure.appendChild(burst);
+    card.appendChild(figure);
+    card.appendChild(Board.el("span", "streak-label", t("day streak")));
+    if (milestone) card.appendChild(Board.el("span", "streak-title", t(milestone)));
     cue.appendChild(card);
     cue.addEventListener("click", closeStreakCue);
     document.body.appendChild(cue);
     streakCue = cue;
 
-    /* The number waits for the flame to catch (~380ms), then ticks up. */
+    /* The celebration has its own voice: a soft catch at ignition, the confirm
+       beat on the payoff, a bell on top for milestones. All auditioned, so
+       muting one cue cannot mute the cutscene. */
+    playSound("launch", true);
+    streakCueSounds.push(setTimeout(function () {
+      if (streakCue) playSound("confirm", true);
+    }, 1180));
+    if (milestone) {
+      streakCueSounds.push(setTimeout(function () {
+        if (streakCue) playSound("chime", true);
+      }, 1380));
+    }
+
+    /* The number waits for the flame to catch (~820ms), then ticks up over
+       400ms so it lands exactly on the burst and the rings. */
     var from = Math.max(0, count - 1);
     var started = null;
     function tick(now) {
       if (!streakCue) return;
-      if (started == null) started = now + 380;
-      var progress = Math.min(1, Math.max(0, (now - started) / 420));
+      if (started == null) started = now + 820;
+      var progress = Math.min(1, Math.max(0, (now - started) / 400));
       number.textContent = String(Math.round(from + (count - from) * progress));
       if (progress < 1) window.requestAnimationFrame(tick);
     }
     window.requestAnimationFrame(tick);
-    streakCueTimer = setTimeout(closeStreakCue, 3000);
+    streakCueTimer = setTimeout(closeStreakCue, milestone ? 5200 : 3800);
   }
 
   function celebrateStreak(count) {

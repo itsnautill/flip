@@ -904,6 +904,14 @@
     "Clock & calendar": "Đồng hồ & lịch",
     "Motion & effects": "Chuyển động & hiệu ứng",
     "Desktop": "Trên máy tính",
+    "One week": "Một tuần",
+    "Two weeks": "Hai tuần",
+    "Three weeks": "Ba tuần",
+    "One month": "Một tháng",
+    "Two months": "Hai tháng",
+    "Half a year": "Nửa năm",
+    "One year": "Một năm",
+    "Two years": "Hai năm",
   };
 
   /* Counts and durations are assembled at runtime, so they need rules. */

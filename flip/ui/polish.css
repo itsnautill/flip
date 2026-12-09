@@ -5436,7 +5436,7 @@ html[data-m3="on"] #streak-chip:hover {
   color: #ffe9c4;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 4px 20px rgba(255, 140, 50, 0.5);
-  animation: streak-count-in 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.2) 0.38s both;
+  animation: streak-count-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) 0.82s both;
 }
 
 .streak-label {
@@ -5444,6 +5444,99 @@ html[data-m3="on"] #streak-chip:hover {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: rgba(255, 226, 190, 0.72);
+}
+
+/* The milestone headline: a warm pill that stamps in a beat after the number. */
+.streak-title {
+  margin-top: 4px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 184, 104, 0.42);
+  background: linear-gradient(120deg, rgba(255, 166, 64, 0.3), rgba(255, 120, 40, 0.14));
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #ffdfae;
+  animation: streak-title-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) 1.25s both;
+}
+
+/* Milestones burn bigger: a hotter halo and a brighter rim on the card. */
+.streak-cue.is-milestone .streak-card {
+  border-color: rgba(255, 198, 112, 0.55);
+}
+
+.streak-cue.is-milestone .streak-flame {
+  filter: drop-shadow(0 6px 24px rgba(255, 150, 50, 0.78));
+}
+
+.streak-cue.is-milestone .streak-card::before {
+  background: radial-gradient(circle, rgba(255, 160, 66, 0.42), transparent 66%);
+}
+
+/* The figure carries the number and the spark burst anchored to it. */
+.streak-figure {
+  position: relative;
+  display: inline-block;
+}
+
+.streak-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.streak-burst i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffedb8, #ff9d3f 70%);
+  box-shadow: 0 0 8px 2px rgba(255, 150, 60, 0.6);
+  opacity: 0;
+  animation: streak-burst 0.75s cubic-bezier(0.16, 0.8, 0.3, 1) 1.18s both;
+}
+
+/* Shockwave rings bloom past the card on the payoff beat. */
+.streak-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 250px;
+  height: 250px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 170, 90, 0.5);
+  transform: translate(-50%, -50%) scale(0.3);
+  opacity: 0;
+  pointer-events: none;
+  animation: streak-ring 1s cubic-bezier(0.2, 0.7, 0.3, 1) 1.15s both;
+}
+
+.streak-ring.late {
+  border-color: rgba(255, 204, 138, 0.34);
+  animation-delay: 1.34s;
+}
+
+/* Ambient embers drift up across the whole screen for the whole scene. */
+.streak-dust {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.streak-dust i {
+  position: absolute;
+  left: var(--left, 50%);
+  bottom: -14px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffe6ad, #ff9d3f 70%);
+  opacity: 0;
+  animation: streak-dust var(--dur, 3s) linear var(--delay, 0ms) infinite;
+  transform: scale(var(--s, 1));
 }
 
 .streak-sparks {
@@ -5561,19 +5654,90 @@ html[data-m3="on"] #streak-chip:hover {
   }
 }
 
+/* The number slams in: big and blurred, snaps past its rest size, then
+   settles — a hit, not a fade. */
 @keyframes streak-count-in {
   0% {
     opacity: 0;
-    transform: scale(1.35);
-    filter: blur(7px);
+    transform: scale(2.4);
+    filter: blur(10px);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.94);
+    filter: blur(0);
+  }
+  75% {
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+/* The milestone headline stamps in a beat after the number. */
+@keyframes streak-title-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.85);
   }
   60% {
     opacity: 1;
-    filter: blur(0);
+    transform: translateY(-1px) scale(1.04);
   }
   100% {
-    transform: scale(1);
-    filter: blur(0);
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The burst fires from the number's centre the moment the count lands. */
+@keyframes streak-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(calc(var(--s, 1) * 0.4));
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--x, 0px)), calc(-50% + var(--y, 0px)))
+      scale(calc(var(--s, 1) * 0.3));
+  }
+}
+
+@keyframes streak-ring {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.4);
+  }
+}
+
+/* Ambient embers climb the whole screen, swaying slightly as they cool. */
+@keyframes streak-dust {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(var(--s, 1));
+  }
+  12% {
+    opacity: 0.55;
+  }
+  85% {
+    opacity: 0.22;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(34px, -62vh) scale(calc(var(--s, 1) * 0.5));
   }
 }
 
@@ -5665,7 +5829,11 @@ html[data-motion="snappy"] #streak-chip.streak-ack {
   .streak-flame,
   .streak-flame .flame-inner,
   .streak-count,
+  .streak-title,
   .streak-sparks i,
+  .streak-burst i,
+  .streak-ring,
+  .streak-dust i,
   .streak-card::before {
     animation: none;
   }
