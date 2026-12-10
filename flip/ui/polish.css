@@ -927,9 +927,9 @@ body {
   transform: scale(.96);
 }
 
-/* A pinned window says so: the header button takes the accent while it keeps
-   Flip above every other window. */
-#pin-btn[aria-pressed="true"] {
+/* The overlay clock is on: the header button takes the accent while the
+   floating window is up. */
+#overlay-btn[aria-pressed="true"] {
   color: var(--accent-ink, #fff);
   background: var(--accent);
   border-color: var(--accent);
@@ -3721,8 +3721,8 @@ h1 {
   border-color: var(--line);
 }
 
-#chrome #pin-btn[aria-pressed="true"],
-#pin-btn[aria-pressed="true"] {
+#chrome #overlay-btn[aria-pressed="true"],
+#overlay-btn[aria-pressed="true"] {
   color: var(--accent-ink, #fff);
   background: var(--accent);
   border-color: var(--accent);

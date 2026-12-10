@@ -905,6 +905,8 @@
     "Snapshot in the console": "Bản chụp trạng thái đã vào console",
     "Could not read the snapshot": "Không đọc được bản chụp trạng thái",
     "Overlay clock": "Đồng hồ nổi",
+    "Show the overlay clock": "Hiện đồng hồ nổi",
+    "Hide the overlay clock": "Ẩn đồng hồ nổi",
     "A small always-on-top clock you can drag anywhere and see over other apps. Hover it to change its opacity.": "Đồng hồ nhỏ luôn nổi trên mọi thứ, kéo đi đâu cũng được để xem từ ứng dụng khác. Rê chuột lên để đổi độ mờ.",
     "Clock & calendar": "Đồng hồ & lịch",
     "Motion & effects": "Chuyển động & hiệu ứng",

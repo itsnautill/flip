@@ -144,46 +144,32 @@
     paintOrientation();
   }
 
-  /* ------------------------------------------------------------ keep on top */
+  /* ---------------------------------------------------------- overlay clock */
 
-  /* Pinning Flip above other windows is a desktop idea. Rust owns the window,
-     so the button only remembers the choice and asks Rust for it again. */
-  var pinButton = document.getElementById("pin-btn");
-  var pinned = false;
-  try {
-    pinned = window.localStorage.getItem("flip.keepOnTop") === "1";
-  } catch (_) {
-    pinned = false;
+  /* The floating clock is the desktop party trick: a small always-on-top
+     window the user can drag over their notes. Rust owns that window, so the
+     button only asks for it and follows the snapshot back — the same switch
+     lives in Settings, and both stay honest through render(). */
+  var overlayButton = document.getElementById("overlay-btn");
+
+  function paintOverlay(on) {
+    if (!overlayButton) return;
+    overlayButton.setAttribute("aria-pressed", String(Boolean(on)));
+    var label = on ? "Hide the overlay clock" : "Show the overlay clock";
+    overlayButton.setAttribute("aria-label", label);
+    overlayButton.title = label;
   }
 
-  function paintPin() {
-    if (!pinButton) return;
-    pinButton.setAttribute("aria-pressed", String(pinned));
-    var label = pinned ? "Stop keeping Flip on top" : "Keep Flip on top";
-    pinButton.setAttribute("aria-label", label);
-    pinButton.title = label;
-  }
-
-  function askPin(on) {
-    pinned = Boolean(on);
-    try {
-      window.localStorage.setItem("flip.keepOnTop", pinned ? "1" : "0");
-    } catch (_) {
-      /* the choice still holds for this run */
-    }
-    paintPin();
-    invoke("set_on_top", { on: pinned }).catch(function (err) {
-      console.error("flip: set_on_top failed", err);
+  if (overlayButton && !ANDROID) {
+    overlayButton.hidden = false;
+    overlayButton.addEventListener("click", function () {
+      var on = overlayButton.getAttribute("aria-pressed") !== "true";
+      paintOverlay(on); /* the snapshot coming back confirms or corrects */
+      invoke("set_overlay", { on: on }).catch(function (err) {
+        console.error("flip: set_overlay failed", err);
+        paintOverlay(!on);
+      });
     });
-  }
-
-  if (pinButton && !ANDROID) {
-    pinButton.hidden = false;
-    pinButton.addEventListener("click", function () {
-      askPin(!pinned);
-    });
-    paintPin();
-    if (pinned) askPin(true);
   }
 
   /* -------------------------------------------------------------- focus chip */
@@ -2863,6 +2849,7 @@
       soundMuted[id] = true;
     });
     applyVolume();
+    paintOverlay(snap.overlay === true);
     streakMode = String(snap.streakEffects || "full");
     applyMotion(snap.motion);
     /* The snapshot arrives every second, but these two only matter when they
