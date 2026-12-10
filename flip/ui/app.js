@@ -38,7 +38,6 @@
   var finishedTimeout = 0;
   var shakeTimeout = 0;
   var currentView = "dashboard";
-  var VIEW_ORDER = ["dashboard", "timer", "timetable", "tasks"];
   /* While the first paint happens, a restored section must not chirp. */
   var booting = true;
   var lastSnapshot = null;
@@ -681,7 +680,15 @@
     ["F or F11", "Toggle fullscreen"],
     ["Esc", "Leave fullscreen"],
     ["N", "New task"],
-    ["Ctrl + 1 – 4", "Jump to a section"],
+    /* The top number follows the calendar entry setting: with the Calendar
+       tab, Tasks sits on 5. */
+    ["Ctrl + 1 – " + (function () {
+      try {
+        return window.localStorage.getItem("flip.calendarEntry") === "title" ? "4" : "5";
+      } catch (_) {
+        return "5";
+      }
+    })(), "Jump to a section"],
     ["?", "Show this list"],
   ];
 
@@ -691,7 +698,7 @@
       Board.el(
         "p",
         "shortcut-note",
-        "F, F11, ?, N and Ctrl+1–4 work everywhere. The rest apply to the Timer."
+        "F, F11, ?, N and the Ctrl + number keys work everywhere. The rest apply to the Timer."
       )
     );
     var list = Board.el("div", "shortcut-list");
@@ -3952,10 +3959,32 @@
     if (window.Board && window.Board.isModalOpen()) return;
     if (isField(e.target)) return;
 
-    /* Ctrl/Cmd + 1-4 jumps between the sections, like browser tabs. */
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[1-4]$/.test(e.key)) {
+    /* Ctrl/Cmd + 1-5 jumps between the sections, like browser tabs. The
+       numbering follows the tab bar: with the Calendar as its own tab (the
+       calendar entry setting) it takes number 4 and Tasks moves to 5; in
+       title entry Tasks stays on 4. */
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[1-5]$/.test(e.key)) {
       e.preventDefault();
-      if (!e.repeat) setView(VIEW_ORDER[Number(e.key) - 1]);
+      if (e.repeat) return;
+      var target = [
+        { view: "dashboard" },
+        { view: "timer" },
+        { view: "timetable", mode: "timetable" },
+        calendarEntry() === "tab"
+          ? { view: "timetable", mode: "calendar" }
+          : { view: "tasks" },
+        calendarEntry() === "tab" ? { view: "tasks" } : null,
+      ][Number(e.key) - 1];
+      if (!target) return;
+      /* Same rule as clicking the tab: the Calendar and Timetable tabs are
+         one view wearing two modes, so the mode is set before the view. In
+         title entry there is no mode tab, and the "Default schedule view"
+         setting decides what the timetable opens as. */
+      if (target.mode && calendarEntry() === "tab" &&
+          window.Timetable && window.Timetable.setMode) {
+        window.Timetable.setMode(target.mode);
+      }
+      setView(target.view);
       return;
     }
 
