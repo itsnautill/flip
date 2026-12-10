@@ -632,57 +632,6 @@
     return node;
   }
 
-  /* The window starts hidden (Rust reveals it once the page has loaded), and
-     a cold machine can still be working through its resources when the app is
-     already ready. Nothing of the show may play to an empty room: the loader
-     keeps its line and the star waits until the window is actually on
-     screen. The page's own visibility signal leads, the window's OS
-     visibility backs it up, and a cap keeps a broken signal from hanging the
-     boot. */
-  function whenVisible(fn) {
-    var done = false;
-    var cap = 0;
-    var poll = 0;
-    function fire() {
-      if (done) return;
-      done = true;
-      clearTimeout(cap);
-      clearInterval(poll);
-      document.removeEventListener("visibilitychange", onVis);
-      fn();
-    }
-    function onVis() {
-      try {
-        if (document.visibilityState === "visible") fire();
-      } catch (_) {
-        fire();
-      }
-    }
-    var visible = true;
-    try {
-      visible = document.visibilityState === "visible";
-    } catch (_) {}
-    if (visible) {
-      fn();
-      return;
-    }
-    cap = setTimeout(fire, 4000);
-    document.addEventListener("visibilitychange", onVis);
-    /* Belt and braces: WebView2 does not always propagate the OS window's
-       visibility to the page, so the window itself is asked too. */
-    try {
-      var t = window.__TAURI__;
-      var win = t && t.window && t.window.getCurrentWindow ? t.window.getCurrentWindow() : null;
-      if (win && win.isVisible) {
-        poll = setInterval(function () {
-          win.isVisible().then(function (v) {
-            if (v) fire();
-          }).catch(function () {});
-        }, 250);
-      }
-    } catch (_) {}
-  }
-
   function engine() {
     finished = false;
     skipping = false;
@@ -708,15 +657,12 @@
     listen(true);
     running = true;
     kick();
-    /* The line finishes, the loader fades, then the star falls — but only
-       once the user is actually watching. */
+    /* The line finishes, the loader fades, then the star falls. */
     ready().then(function (timedOut) {
-      whenVisible(function () {
-        completeLoader();
-        later(function () {
-          startShow(timedOut);
-        }, 760);
-      });
+      completeLoader();
+      later(function () {
+        startShow(timedOut);
+      }, 760);
     });
   }
 
@@ -757,10 +703,8 @@
     if (!full) {
       mountLoader();
       ready().then(function () {
-        whenVisible(function () {
-          completeLoader();
-          later(fadeOut, 240);
-        });
+        completeLoader();
+        later(fadeOut, 240);
       });
       return;
     }
