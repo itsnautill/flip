@@ -864,23 +864,23 @@
 
   /* Every cue the app can make, with the label the Sounds page shows. */
   var CUES = [
-    ["chime", "Timer finished"],
-    ["complete", "Task completed"],
-    ["uncheck", "Task reopened"],
-    ["start", "Timer starts"],
-    ["pause", "Timer pauses"],
-    ["reset", "Timer reset"],
-    ["tab", "Switch sections"],
-    ["dialog", "Dialog opens"],
-    ["dismiss", "Dialog dismissed"],
-    ["confirm", "Saved"],
-    ["remove", "Deleted"],
-    ["open", "App opens"],
-    ["syncStart", "Sync starts"],
-    ["syncTick", "Sync step"],
-    ["syncLink", "Device connected"],
-    ["syncDone", "Sync finishes"],
-    ["syncFail", "Sync fails"],
+    ["timer-done", "Timer finished"],
+    ["timer-start", "Timer starts"],
+    ["timer-pause", "Timer pauses"],
+    ["timer-reset", "Timer reset"],
+    ["task-check", "Task completed"],
+    ["task-uncheck", "Task reopened"],
+    ["task-remove", "Deleted"],
+    ["tab-switch", "Switch sections"],
+    ["dialog-open", "Dialog opens"],
+    ["dialog-save", "Saved"],
+    ["dialog-dismiss", "Dialog dismissed"],
+    ["toast-in", "Toast appears"],
+    ["sync-start", "Sync starts"],
+    ["sync-tick", "Sync step"],
+    ["sync-linked", "Device connected"],
+    ["sync-done", "Sync finishes"],
+    ["sync-fail", "Sync fails"],
   ];
 
   /* The open sync panel, if there is one, so a sync that happens on its own
@@ -2296,7 +2296,7 @@
       /* Settings has one way out, the Done button, so that button speaks the
          dismissal the corner × used to. */
       hideClose: true,
-      saveCue: "dismiss",
+      saveCue: "dialog-dismiss",
       className: "modal-settings",
       silent: silent === true,
       onSave: function () {
@@ -2544,7 +2544,7 @@
         seg.classList.toggle("is-on", index + 1 <= railAt);
         seg.classList.toggle("is-now", index + 1 === railAt);
       });
-      if (!silent) playSound("syncTick");
+      if (!silent) playSound("sync-tick");
       if (n === 3) {
         timers.push(
           setTimeout(function () {
@@ -2610,7 +2610,7 @@
       var now = window.performance.now();
       if (now - lastDoneAt < 1200) return;
       lastDoneAt = now;
-      playSound("syncDone");
+      playSound("sync-done");
     }
 
     function finish(result) {
@@ -2618,7 +2618,7 @@
       progressFill.style.width = "100%";
       setStage("done", t("All set"), syncLabel(result));
       if (changed) speakDone();
-      else playSound("syncLink");
+      else playSound("sync-linked");
       if (changed) {
         window.Board.load().catch(function () {});
       }
@@ -2628,7 +2628,7 @@
       var code = cellValue();
       if (code.length !== 6) {
         setLine("error", t("Type all six digits."));
-        playSound("syncFail");
+        playSound("sync-fail");
         return;
       }
       if (running || closed) return;
@@ -2640,7 +2640,7 @@
       goStep(4);
       setStage("verify", t("Verifying code"), t("Talking to your other device…"));
       progressFill.style.width = "0%";
-      playSound("syncStart");
+      playSound("sync-start");
 
       var result = null;
       var work = invoke("set_pair_code", { code: code, auto: null }).then(function (info) {
@@ -2657,7 +2657,7 @@
           if (closed) return;
           result = out[0] || {};
           setStage("connected", t("Connected"), result.name || t("Your other device"));
-          playSound("syncLink");
+          playSound("sync-linked");
           return wait(620).then(function () {
             if (closed) return;
             setStage("sync", t("Syncing"), t("Moving your timetable and tasks…"));
@@ -2676,7 +2676,7 @@
           if (closed) return;
           setStage("error", t("Couldn't connect"), t(errText(err)));
           progressFill.style.width = "0%";
-          playSound("syncFail");
+          playSound("sync-fail");
         })
         .then(function () {
           running = false;
@@ -2883,8 +2883,8 @@
        at the command, so it is left out here. */
     var nowTimer = snap.timer && snap.timer.state;
     if (wasTimer && nowTimer && nowTimer !== wasTimer) {
-      if (nowTimer === "running") playSound("start");
-      else if (nowTimer === "paused") playSound("pause");
+      if (nowTimer === "running") playSound("timer-start");
+      else if (nowTimer === "paused") playSound("timer-pause");
     }
     applyTheme(snap.theme, snap.palette);
     /* A preview inside the settings dialog wins until it is committed. */
@@ -2939,7 +2939,7 @@
   }
 
   function send(command, args) {
-    if (command === "timer_reset") playSound("reset");
+    if (command === "timer_reset") playSound("timer-reset");
     return invoke(command, args)
       .then(render)
       .catch(function (err) {
@@ -3014,7 +3014,7 @@
     paintTabs(name);
     layoutChrome();
 
-    if (!booting) playSound("tab");
+    if (!booting) playSound("tab-switch");
     var fresh = document.querySelector('.view[data-view="' + name + '"]');
     if (fresh) {
       fresh.classList.remove("stagger");
@@ -3319,29 +3319,33 @@
   /* The cues ship as recordings in `sfx/`. Each is decoded once and kept, so
      the second play of a cue never touches the disk again. */
   var SOUND_FILES = {
-    chime: "sfx/chime.wav",
-    complete: "sfx/complete.wav",
-    uncheck: "sfx/uncheck.wav",
-    start: "sfx/start.wav",
-    pause: "sfx/pause.wav",
-    reset: "sfx/reset.wav",
-    tab: "sfx/tab.wav",
-    dialog: "sfx/dialog.wav",
-    /* Its own recording: the Deleted clip belongs to removing something and
-       to the toast, so sharing it made every close sound like a delete. */
-    dismiss: "sfx/dismiss.wav",
-    confirm: "sfx/confirm.wav",
-    remove: "sfx/remove.wav",
-    open: "sfx/open.wav",
-    syncStart: "sfx/syncStart.wav",
-    syncTick: "sfx/syncTick.wav",
-    syncLink: "sfx/syncLink.wav",
-    syncDone: "sfx/syncDone.wav",
-    syncFail: "sfx/syncFail.wav",
-    /* The two the opening animation adds: a soft pass as the halves leave and
-       a tiny settle when they land. Both are recorded quiet on purpose. */
-    launch: "sfx/launch.wav",
-    snap: "sfx/snap.wav"
+    /* Timer */
+    "timer-start": "sfx/timer-start.wav",
+    "timer-pause": "sfx/timer-pause.wav",
+    "timer-reset": "sfx/timer-reset.wav",
+    "timer-done": "sfx/timer-done.wav",
+    /* Tasks */
+    "task-check": "sfx/task-check.wav",
+    "task-uncheck": "sfx/task-uncheck.wav",
+    "task-remove": "sfx/task-remove.wav",
+    /* Interface */
+    "tab-switch": "sfx/tab-switch.wav",
+    "dialog-open": "sfx/dialog-open.wav",
+    "dialog-save": "sfx/dialog-save.wav",
+    "dialog-dismiss": "sfx/dialog-dismiss.wav",
+    "toast-in": "sfx/toast-in.wav",
+    /* Sync */
+    "sync-start": "sfx/sync-start.wav",
+    "sync-tick": "sfx/sync-tick.wav",
+    "sync-linked": "sfx/sync-linked.wav",
+    "sync-done": "sfx/sync-done.wav",
+    "sync-fail": "sfx/sync-fail.wav",
+    /* The streak cutscene's own voice; auditioned, so muting one cue cannot
+       mute the celebration. */
+    "streak-ignite": "sfx/streak-ignite.wav",
+    "streak-payoff": "sfx/streak-payoff.wav",
+    "streak-boom": "sfx/streak-boom.wav",
+    "streak-milestone": "sfx/streak-milestone.wav"
   };
 
   /* The recordings peak around -14 dBFS, below the old synthesis, so one fixed
@@ -3442,7 +3446,7 @@
 
   /* The focus timer's own bell, still reachable under its old name. */
   function chime() {
-    playSound("chime");
+    playSound("timer-done");
   }
 
   window.FlipSound = {
@@ -3808,23 +3812,23 @@
     void document.body.offsetWidth;
     document.body.classList.add("streak-shake");
 
-    playSound("launch", true);
+    playSound("streak-ignite", true);
     streakCueSounds.push(setTimeout(function () {
       if (!streakCue) return;
-      playSound("confirm", true);
-      playSound("snap", true);
+      playSound("streak-payoff", true);
+      playSound("streak-boom", true);
     }, 1180));
     /* Each detonation gets its own pop, landing where the rocket's boom lands
        (launch delay 220 + 170 per shot, flight 850 + 140 per shot). */
     var pops = milestone ? [1070, 1380, 1690, 2000, 2310] : [1070, 1380];
     pops.forEach(function (at) {
       streakCueSounds.push(setTimeout(function () {
-        if (streakCue) playSound("snap", true);
+        if (streakCue) playSound("streak-boom", true);
       }, at));
     });
     if (milestone) {
       streakCueSounds.push(setTimeout(function () {
-        if (streakCue) playSound("chime", true);
+        if (streakCue) playSound("streak-milestone", true);
       }, 1380));
     }
 
@@ -4061,7 +4065,7 @@
       });
       await listen("timer-finished", function () {
         pulse();
-        playSound("chime");
+        playSound("timer-done");
         /* A run that was logged as study time says so through the
            focus-finished event, so only an uncounted run needs its own toast. */
         if (!lastSnapshot || (!lastSnapshot.focusActive && !lastSnapshot.timerFocus)) {

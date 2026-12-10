@@ -249,10 +249,10 @@
     var opts = typeof options === "string"
       ? { actionLabel: options, onAction: arguments[2] }
       : options || {};
-    /* A toast is Flip's notification, so it speaks with the Deleted cue. When a
+    /* A toast is Flip's notification, so it speaks with its own cue. When a
        cue has just answered the same moment (a dialog saving, a sync finishing)
        the toast stays quiet instead of talking over it. */
-    if (!opts.silent && window.performance.now() - lastCueAt > 450) cue("remove");
+    if (!opts.silent && window.performance.now() - lastCueAt > 450) cue("toast-in");
 
     /* The same message twice is one message met twice: a repeated save that
        fails the same way refreshes the living copy instead of stacking twins. */
@@ -405,7 +405,7 @@
     root.appendChild(overlay);
     /* A dialog the app reopens on its own (Settings after a language change) is
        not a user action, so it does not announce itself. */
-    if (!opts.silent) cue("dialog");
+    if (!opts.silent) cue("dialog-open");
 
     var previousFocus = document.activeElement;
     /* What closed the dialog decides its sound: saving, deleting or leaving. */
@@ -436,7 +436,7 @@
     function close(fromHistory) {
       if (closeCurrentModal !== close) return;
       closeCurrentModal = null;
-      cue(didSave ? opts.saveCue || "confirm" : didDelete ? "remove" : "dismiss");
+      cue(didSave ? opts.saveCue || "dialog-save" : didDelete ? "task-remove" : "dialog-dismiss");
       document.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("popstate", onPop);
       if (pushed && !fromHistory) {

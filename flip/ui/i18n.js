@@ -299,6 +299,7 @@
     "Switch sections": "Chuyển mục",
     "Dialog opens": "Mở hộp thoại",
     "Dialog dismissed": "Đóng hộp thoại",
+    "Toast appears": "Thông báo hiện lên",
     "Deleted": "Đã xoá",
     "App opens": "Mở ứng dụng",
     "Sync starts": "Bắt đầu đồng bộ",

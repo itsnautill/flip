@@ -345,7 +345,7 @@
       (task.done ? "Mark incomplete: " : "Mark complete: ") + task.title
     );
     check.addEventListener("change", function () {
-      if (window.FlipSound) window.FlipSound.play(task.done ? "uncheck" : "complete");
+      if (window.FlipSound) window.FlipSound.play(task.done ? "task-uncheck" : "task-check");
       Board.action({ kind: "toggleTask", id: task.id });
     });
     card.appendChild(check);
@@ -443,7 +443,7 @@
         label: task.done ? "Mark not done" : "Mark done",
         run: function () {
           Board.action({ kind: "toggleTask", id: task.id }).then(function (ok) {
-            if (ok && window.FlipSound) window.FlipSound.play(task.done ? "uncheck" : "complete");
+            if (ok && window.FlipSound) window.FlipSound.play(task.done ? "task-uncheck" : "task-check");
           });
         },
       },
@@ -972,7 +972,7 @@
       (task.done ? "Mark incomplete: " : "Mark complete: ") + task.title
     );
     check.addEventListener("change", function () {
-      if (window.FlipSound) window.FlipSound.play(task.done ? "uncheck" : "complete");
+      if (window.FlipSound) window.FlipSound.play(task.done ? "task-uncheck" : "task-check");
       Board.action({ kind: "toggleTask", id: task.id });
     });
     row.appendChild(check);
