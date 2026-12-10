@@ -227,6 +227,133 @@
   var dpr = 1;
   var metrics = { cssPix: 0.0036, scale: 1 };
 
+  /* The cold-start loader. Pinned to the bottom-left of the black stage: a
+     bold "Loading" with the one asset actually being waited for, and the app's
+     own wavy line across the bottom edge filling with the real wait. When the
+     app announces `flip-ready` the line takes its last stretch, the loader
+     fades out, and the star falls into the stage it leaves behind. */
+  var loadNode = null;
+  var loadBar = null;
+  var loadFill = null;      /* flat fallback when the wave host is missing */
+  var loadAsset = null;
+  var loadStart = 0;
+  var loadTimer = 0;
+  var loaderDone = false;
+  var fontsDone = false;
+  try {
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { fontsDone = true; });
+      if (document.fonts.status === "loaded") fontsDone = true;
+    } else {
+      fontsDone = true;
+    }
+  } catch (_) { fontsDone = true; }
+
+  /* The one honest label: what is still on its way. The page's scripts are the
+     only stage that can finish before the loader is even revealed, so it is
+     measured rather than assumed; fonts and the first painted board follow. */
+  function currentAsset() {
+    try {
+      var scripts = document.querySelectorAll("script[src]").length;
+      var loaded = 0;
+      var entries = performance.getEntriesByType("resource");
+      for (var i = 0; i < entries.length; i++) {
+        if (/\.js($|\?)/.test(entries[i].name)) loaded++;
+      }
+      if (loaded < scripts) return "scripts";
+      if (!fontsDone) return "fonts";
+    } catch (_) {}
+    return "board";
+  }
+
+  function setLoad(p) {
+    if (loadBar) {
+      loadBar.set(p);
+    } else if (loadFill) {
+      loadFill.style.width = Math.round(p * 100) + "%";
+    }
+  }
+
+  function tickLoader() {
+    if (loaderDone || !loadNode) return;
+    var t = performance.now() - loadStart;
+    /* Quick while the page and its scripts land, slowing as it waits for the
+       first snapshot, capping at 90% until the app itself speaks. */
+    setLoad(0.9 * (1 - Math.exp(-t / 700)));
+    if (loadAsset) loadAsset.textContent = currentAsset();
+  }
+
+  function completeLoader() {
+    if (loaderDone || !loadNode) return;
+    loaderDone = true;
+    if (loadTimer) {
+      clearInterval(loadTimer);
+      loadTimer = 0;
+    }
+    setLoad(1);
+    /* One beat with the full line, then the loader bows out; the show starts
+       once the stage is clear. */
+    later(function () {
+      if (loadNode) loadNode.classList.add("is-done");
+    }, 380);
+  }
+
+  function mountLoader() {
+    if (!splash || loadNode) return;
+    loadNode = document.createElement("div");
+    loadNode.className = "boot-load";
+    var label = document.createElement("div");
+    label.className = "boot-load-label";
+    var word = document.createElement("span");
+    word.className = "boot-load-word";
+    word.textContent = "Loading";
+    loadAsset = document.createElement("span");
+    loadAsset.className = "boot-load-asset";
+    loadAsset.textContent = currentAsset();
+    label.appendChild(word);
+    label.appendChild(loadAsset);
+    loadNode.appendChild(label);
+
+    if (window.M3 && window.M3.WavyLinear) {
+      var host = document.createElement("div");
+      host.className = "boot-load-wave";
+      loadNode.appendChild(host);
+      loadBar = new M3.WavyLinear(host, {
+        height: 10,
+        stroke: 4,
+        amplitude: 2.6,
+        wavelength: 34,
+        endSlot: 0,
+        endGap: 0
+      });
+    } else {
+      var bar = document.createElement("div");
+      bar.className = "boot-load-bar";
+      loadFill = document.createElement("div");
+      loadFill.className = "boot-load-fill";
+      bar.appendChild(loadFill);
+      loadNode.appendChild(bar);
+    }
+
+    splash.appendChild(loadNode);
+    loadStart = performance.now();
+    loaderDone = false;
+    tickLoader();
+    loadTimer = setInterval(tickLoader, 80);
+  }
+
+  function dropLoader() {
+    if (loadTimer) {
+      clearInterval(loadTimer);
+      loadTimer = 0;
+    }
+    if (loadBar && loadBar.destroy) loadBar.destroy();
+    loadBar = null;
+    loadNode = null;
+    loadFill = null;
+    loadAsset = null;
+  }
+
   function later(fn, ms) {
     timers.push(setTimeout(function () {
       if (!finished) fn();
@@ -441,6 +568,7 @@
 
   function startShow(timedOut) {
     if (finished || !running || state !== "hold") return;
+    if (splash) splash.classList.add("is-run"); /* the loader bows out */
     if (timedOut) {
       fadeOut();
       return;
@@ -461,6 +589,7 @@
     finished = true;
     running = false;
     clearTimers();
+    dropLoader();
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     window.removeEventListener("resize", resize);
@@ -523,11 +652,18 @@
     document.body.appendChild(node);
     splash = node;
     canvas = c;
+    mountLoader();
     if (!initGL()) return fadeOut();
     listen(true);
     running = true;
     kick();
-    ready().then(startShow);
+    /* The line finishes, the loader fades, then the star falls. */
+    ready().then(function (timedOut) {
+      completeLoader();
+      later(function () {
+        startShow(timedOut);
+      }, 760);
+    });
   }
 
   /* Debug hooks, present only with the flag on, so a normal launch has none. */
@@ -565,7 +701,11 @@
     }
     mount();
     if (!full) {
-      ready().then(fadeOut);
+      mountLoader();
+      ready().then(function () {
+        completeLoader();
+        later(fadeOut, 240);
+      });
       return;
     }
     try {

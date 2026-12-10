@@ -213,28 +213,40 @@ pub fn run() {
         focus_main(app);
     }));
 
-    /* The WebView2 default menu (Back, Refresh, Inspect) has no place in a
-       release build: the app's own right-click menus replace it. Text fields
-       keep the native copy/paste menu, and a dev build keeps the default menu
-       for inspection. The page's own contextmenu handlers run after this and
-       open the Flip menus; this only removes the native fallback. */
-    #[cfg(all(desktop, not(debug_assertions)))]
+    /* The main window starts hidden (`visible: false` in tauri.conf.json), so
+       the cold start never shows WebView2's blank white page. The window is
+       revealed here, once the page has loaded and the black boot splash with
+       its progress bar is what the first visible frame carries. boot.js then
+       runs the intro and lifts the cover onto the app. */
+    #[cfg(desktop)]
     let builder = builder.on_page_load(|webview, payload| {
         if payload.event() != tauri::webview::PageLoadEvent::Finished {
             return;
         }
-        let _ = webview.eval(
-            "document.addEventListener('contextmenu', function (event) {\
-              var node = event.target;\
-              var editable = node && (node.isContentEditable ||\
-                /^(input|textarea|select)$/i.test(node.tagName));\
-              if (editable) return;\
-              event.preventDefault();\
-            }, true);",
-        );
+        if webview.label() == "main" {
+            let _ = webview.show();
+            let _ = webview.set_focus();
+        }
+        /* The WebView2 default menu (Back, Refresh, Inspect) has no place in a
+        release build: the app's own right-click menus replace it. Text fields
+        keep the native copy/paste menu, and a dev build keeps the default menu
+        for inspection. The page's own contextmenu handlers run after this and
+        open the Flip menus; this only removes the native fallback. */
+        #[cfg(not(debug_assertions))]
+        {
+            let _ = webview.eval(
+                "document.addEventListener('contextmenu', function (event) {\
+                  var node = event.target;\
+                  var editable = node && (node.isContentEditable ||\
+                    /^(input|textarea|select)$/i.test(node.tagName));\
+                  if (editable) return;\
+                  event.preventDefault();\
+                }, true);",
+            );
+        }
     });
-    /* Keep the hook chain the same shape in dev builds; the default menu
-       stays there. */
+    /* Phones have no cold-start flash to hide: the hook keeps its place in the
+       chain, and the default menu stays there in dev builds. */
     #[cfg(any(not(desktop), debug_assertions))]
     let builder = builder.on_page_load(|_webview, _payload| {});
 
@@ -317,6 +329,25 @@ pub fn run() {
             app.manage(discord::spawn());
 
             ticker::spawn(app.handle().clone());
+
+            /* Belt and braces: the reveal rides on the page-load hook above.
+               If the page never finishes loading (a broken install, a stuck
+               webview), the user must still get a window rather than a taskbar
+               entry that never opens. */
+            #[cfg(desktop)]
+            {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(8));
+                    if let Some(window) = handle.get_webview_window("main") {
+                        if !window.is_visible().unwrap_or(true) {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        }
+                    }
+                });
+            }
+
             /* Both devices host the same small endpoint, answer the same
             code lookup and watch the other, so a sync works whichever way
             round the two were set up. The listeners never come up at launch:
