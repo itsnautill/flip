@@ -3662,12 +3662,13 @@
     var shots = milestone ? [8, 26, 46, 66, 84] : [14, 68];
     for (var f = 0; f < shots.length; f++) {
       var rocket = Board.el("i");
-      var flight = 0.85 + f * 0.14;
+      var flight = 0.95;
       var lift = 260 + f * 180;
       rocket.style.setProperty("--left", shots[f] + "%");
-      rocket.style.setProperty("--delay", Math.round(220 + f * 170) + "ms");
+      rocket.style.setProperty("--delay", Math.round(400 + f * 150) + "ms");
       rocket.style.setProperty("--dur", flight.toFixed(2) + "s");
-      rocket.style.setProperty("--boom", (220 + f * 170 + flight * 1000).toFixed(0) + "ms");
+      /* Every boom lands just after the slam, as part of the release. */
+      rocket.style.setProperty("--boom", Math.round(1350 + f * 150) + "ms");
       rocket.style.setProperty("--peak", Math.round(lift) + "px");
       /* The shell: fourteen sparks that blow outward from the boom point the
          instant the rocket dies, falling away like a real burst. */
@@ -3698,7 +3699,7 @@
         jet.style.setProperty("--left", side + "%");
         jet.style.setProperty("--x", Math.round(Math.sin(lean) * reach * (side ? 1 : 1)) + "px");
         jet.style.setProperty("--y", Math.round(Math.cos(ang) * reach) + "px");
-        jet.style.setProperty("--delay", Math.round(1080 + Math.random() * 420) + "ms");
+        jet.style.setProperty("--delay", Math.round(1650 + Math.random() * 420) + "ms");
         jet.style.setProperty("--dur", (0.9 + Math.random() * 0.7).toFixed(2) + "s");
         jet.style.setProperty("--s", (0.55 + Math.random() * 0.85).toFixed(2));
         geysers.appendChild(jet);
@@ -3812,15 +3813,23 @@
     void document.body.offsetWidth;
     document.body.classList.add("streak-shake");
 
+    /* The scene has one script now. Ignite: the flame catches in silence.
+       Roll: the count spins up with accelerating ticks, tension rising.
+       Slam: at 1.55s the number locks and EVERYTHING answers on that single
+       beat — flash, kick, rings, bursts, shake and the payoff sound. Then the
+       release: firework booms walk away, geysers erupt, the chime lands. */
     playSound("streak-ignite", true);
+    [950, 1120, 1290, 1460].forEach(function (at) {
+      streakCueSounds.push(setTimeout(function () {
+        if (streakCue) playSound("sync-tick", true);
+      }, at));
+    });
     streakCueSounds.push(setTimeout(function () {
       if (!streakCue) return;
       playSound("streak-payoff", true);
-      playSound("streak-boom", true);
-    }, 1180));
-    /* Each detonation gets its own pop, landing where the rocket's boom lands
-       (launch delay 220 + 170 per shot, flight 850 + 140 per shot). */
-    var pops = milestone ? [1070, 1380, 1690, 2000, 2310] : [1070, 1380];
+    }, 1550));
+    /* Each detonation gets its own pop, landing just after the slam. */
+    var pops = milestone ? [1650, 1800, 1950, 2100, 2250] : [1650, 1800];
     pops.forEach(function (at) {
       streakCueSounds.push(setTimeout(function () {
         if (streakCue) playSound("streak-boom", true);
@@ -3829,19 +3838,29 @@
     if (milestone) {
       streakCueSounds.push(setTimeout(function () {
         if (streakCue) playSound("streak-milestone", true);
-      }, 1380));
+      }, 1750));
     }
 
-    /* The number waits for the flame to catch (~820ms), then ticks up over
-       400ms so it lands exactly on the burst and the rings. */
-    var from = Math.max(0, count - 1);
+    /* The count is a slot roll: it spins up from 950ms, fast at first and
+       slowing as it nears the answer, then locks on the real number exactly
+       on the slam. Blurred while spinning, crisp the instant it lands. */
+    var rollFrom = count - Math.min(count, 24);
     var started = null;
     function tick(now) {
       if (!streakCue) return;
-      if (started == null) started = now + 820;
-      var progress = Math.min(1, Math.max(0, (now - started) / 400));
-      number.textContent = String(Math.round(from + (count - from) * progress));
-      if (progress < 1) window.requestAnimationFrame(tick);
+      if (started == null) {
+        started = now + 950;
+        number.classList.add("is-rolling");
+      }
+      var t = Math.min(1, Math.max(0, (now - started) / 600));
+      var eased = 1 - Math.pow(1 - t, 3);
+      number.textContent = String(Math.round(rollFrom + (count - rollFrom) * eased));
+      if (t < 1) {
+        window.requestAnimationFrame(tick);
+      } else {
+        number.classList.remove("is-rolling");
+        number.classList.add("is-locked");
+      }
     }
     window.requestAnimationFrame(tick);
     streakCueTimer = setTimeout(closeStreakCue, milestone ? 7000 : 4400);
