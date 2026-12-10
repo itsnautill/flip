@@ -12,8 +12,7 @@
       "width": 960, "height": 600, "minWidth": 480, "minHeight": 300,
       "center": true, "resizable": true, "fullscreen": false,
       "titleBarStyle": "Overlay", "hiddenTitle": true,
-      "dragDropEnabled": false,
-      "visible": false
+      "dragDropEnabled": false
     }]
   },
   "bundle": {

@@ -6431,86 +6431,6 @@ body::before {
   transition: opacity .15s cubic-bezier(.22, .61, .36, 1);
 }
 
-/* ---- the cold-start loader ---------------------------------------------- */
-
-/* Pinned to the bottom-left of the black stage, as designed: a bold "Loading"
-   naming the one asset still on its way, and the app's own wavy line across
-   the bottom edge filling with the real wait. It fades the moment the show is
-   due, leaving the stage clear for the falling star. */
-.boot-load {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 0 44px 30px;
-  transition: opacity .34s ease;
-}
-
-.boot-load-label {
-  margin-bottom: 20px;
-  font: 700 17px/1 "Segoe UI", system-ui, sans-serif;
-  letter-spacing: .01em;
-  color: #fff;
-}
-
-.boot-load-asset {
-  margin-left: 10px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, .42);
-}
-
-.boot-load-wave {
-  height: 10px;
-}
-
-/* The wave host is themed for the app's surfaces; on the boot stage it runs
-   white, as designed. */
-html[data-m3="on"] .boot-load .wave-track-line {
-  background: rgba(255, 255, 255, .16);
-}
-
-html[data-m3="on"] .boot-load .wave-active {
-  stroke: #fff;
-}
-
-html[data-m3="on"] .boot-load .wave-dot {
-  background: #fff;
-}
-
-/* No end marker on the boot line: it is a plain wave, as designed. */
-html[data-m3="on"] .boot-load .wave-check {
-  display: none;
-}
-
-/* Flat fallback for the rare build without the wave host. */
-.boot-load-bar {
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, .16);
-  overflow: hidden;
-}
-
-.boot-load-fill {
-  width: 0%;
-  height: 100%;
-  border-radius: 2px;
-  background: #fff;
-  transition: width .16s ease-out;
-}
-
-/* The show has the stage: the loader bows out in one breath. */
-.boot-splash.is-run .boot-load,
-.boot-splash.is-skip .boot-load,
-.boot-splash.is-out .boot-load,
-.boot-load.is-done {
-  opacity: 0;
-  pointer-events: none;
-}
-
 /* A language change reloads the page in silence: no cover at all. */
 html[data-quiet-boot="on"] .boot-splash {
   display: none;
@@ -6520,10 +6440,6 @@ html[data-quiet-boot="on"] .boot-splash {
    app has painted, then fades it out in a fifth of a second. */
 @media (prefers-reduced-motion: reduce) {
   .boot-splash {
-    transition: opacity .2s linear;
-  }
-
-  .boot-load {
     transition: opacity .2s linear;
   }
 }

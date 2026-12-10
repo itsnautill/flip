@@ -770,11 +770,6 @@
     "?": "?",
 
     /* ---- weekdays, months, misc ---- */
-    /* the cold-start loader */
-    "Loading": "Đang tải",
-    "scripts": "tập lệnh",
-    "fonts": "phông chữ",
-    "board": "bảng",
     "Sunday": "Chủ nhật",
     "Monday": "Thứ Hai",
     "Tuesday": "Thứ Ba",
