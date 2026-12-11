@@ -812,7 +812,7 @@ html[data-touch="on"] {
 
 html[data-touch="on"] .tab {
   min-height: 40px;
-  padding: 0 18px;
+  padding: 0 16px;
   font-size: 15px;
 }
 
@@ -877,8 +877,8 @@ body {
 
 #chrome {
   height: 60px;
-  gap: 18px;
-  padding: 0 18px;
+  gap: 16px;
+  padding: 0 16px;
   background: color-mix(in srgb, var(--panel) 82%, transparent);
   border-bottom: 1px solid var(--line);
 }
@@ -1091,7 +1091,7 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
 .settings {
   display: grid;
   grid-template-columns: 178px minmax(0, 1fr);
-  gap: 26px;
+  gap: 24px;
   align-items: start;
 }
 
@@ -1106,7 +1106,7 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
 .settings-nav button {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   width: 100%;
   min-height: 38px;
   padding: 0 12px;
@@ -1166,7 +1166,7 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
 .setting-row {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   padding: 14px 2px;
   border-bottom: 1px solid var(--line);
 }
@@ -1178,7 +1178,7 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
 .setting-row.column {
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
+  gap: 12px;
 }
 
 .setting-text {
@@ -1242,7 +1242,7 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
 
 .theme-preview {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   padding: 8px;
   border-radius: 9px;
   border: 1px solid var(--tp-line);
@@ -1270,7 +1270,7 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
 
 .tp-body {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 
 .tp-card {
@@ -1458,7 +1458,7 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
 /* --------------------------------------------------------------- timer view */
 
 #timer-tools {
-  gap: 10px;
+  gap: 12px;
 }
 
 #timer-tools .icon-btn {
@@ -1509,7 +1509,7 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
 .time-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 12px;
 }
 
 .time-field {
@@ -1982,7 +1982,7 @@ html[data-motion="extra"] .modal {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
 .hue-label {
@@ -2081,7 +2081,7 @@ html[data-motion="extra"] .modal {
 .accent-presets {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
 }
 
 .accent-swatch {
@@ -2334,7 +2334,7 @@ html[data-motion="extra"] .modal {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -2344,7 +2344,7 @@ html[data-motion="extra"] .modal {
 
 .ai-summary {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -2401,13 +2401,13 @@ html[data-motion="extra"] .modal {
 .time-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
   align-items: end;
 }
 
 .time-field {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -2481,7 +2481,7 @@ html[data-motion="extra"] .modal {
 .form-error {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--line-2);
   border-left: 3px solid var(--danger);
@@ -2530,7 +2530,7 @@ html[data-motion="extra"] .modal {
     height: calc(52px + var(--safe-top));
     padding: calc(var(--safe-top) + 4px) calc(8px + var(--safe-right))
       4px calc(8px + var(--safe-left));
-    gap: 6px;
+    gap: 8px;
   }
 
   #chrome .brand {
@@ -2584,7 +2584,7 @@ html[data-motion="extra"] .modal {
   .head-actions {
     width: 100%;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
   }
 
   .chrome-right {
@@ -2665,7 +2665,7 @@ html[data-motion="extra"] .modal {
   .tt-grid {
     /* Wide enough for "Mon" plus its menu button; the strip scrolls. */
     min-width: 720px;
-    gap: 10px;
+    gap: 12px;
   }
 
   .tt-head,
@@ -2688,7 +2688,7 @@ html[data-motion="extra"] .modal {
 
   .week-bar {
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px;
   }
 }
 
@@ -2757,7 +2757,7 @@ input[type="tel"]:focus-visible {
 .modal.modal-settings .modal-body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 0 18px;
+  padding: 0 16px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -2847,7 +2847,7 @@ input[type="tel"]:focus-visible {
 }
 
 .modal-settings .theme-card {
-  gap: 6px;
+  gap: 8px;
   padding: 8px;
 }
 
@@ -2906,7 +2906,7 @@ input[type="tel"]:focus-visible {
   .modal.modal-settings .modal-body > .settings {
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
-    gap: 6px;
+    gap: 8px;
   }
 
   .modal.modal-settings .settings-nav {
@@ -2916,7 +2916,7 @@ input[type="tel"]:focus-visible {
     overflow-x: auto;
     overflow-y: hidden;
     padding: 0 0 4px;
-    gap: 6px;
+    gap: 8px;
   }
 
   .modal.modal-settings .settings-nav button {
@@ -2982,7 +2982,7 @@ input[type="tel"]:focus-visible {
 .setup-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   margin-top: 12px;
 }
 
@@ -3003,7 +3003,7 @@ input[type="tel"]:focus-visible {
 .setup-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .setup-grid-lunch {
@@ -3184,7 +3184,7 @@ input[type="tel"]:focus-visible {
 .suggest-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .suggest-chip {
@@ -3201,7 +3201,7 @@ input[type="tel"]:focus-visible {
 .cell-days {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .more-fields {
@@ -3672,7 +3672,7 @@ h1 {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -.02em;
@@ -3786,7 +3786,7 @@ h1 {
 
 .theme-grid-custom {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .theme-card {
@@ -4121,7 +4121,7 @@ body.is-idle #stage {
 #focus-chip {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   height: 32px;
   margin-right: 6px;
   padding: 0 5px 0 11px;
@@ -4255,7 +4255,7 @@ body[data-view="timer"] #focus-chip {
 .sync-sheet {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   padding-top: 2px;
 }
 
@@ -4263,7 +4263,7 @@ body[data-view="timer"] #focus-chip {
 
 .sync-rail {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 
 .sync-rail-seg {
@@ -4336,7 +4336,7 @@ body[data-view="timer"] #focus-chip {
 .sync-choice {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
 }
 
 /* Two-line buttons. The generic `.btn` rules set a 38px single-line height, so
@@ -4444,7 +4444,7 @@ html[data-m3="on"] .sync-choice-btn:not(.primary) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 16px 18px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -5132,7 +5132,7 @@ html[data-touch="on"] .volume-range::-webkit-slider-thumb {
 
 .cue-actions {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 
 .cue-grid {
@@ -5239,7 +5239,7 @@ html[data-touch="on"] .cue-row {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 30px 46px 26px;
   border: 1px solid rgba(255, 172, 96, 0.34);
   border-radius: 26px;
@@ -5307,7 +5307,7 @@ body.streak-shake {
 #streak-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 38px;
   padding: 0 11px;
   border-radius: 10px;
@@ -5399,7 +5399,7 @@ html[data-m3="on"] #streak-chip:hover {
 .streak-pop-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .streak-pop-head svg {
@@ -5447,7 +5447,7 @@ html[data-m3="on"] #streak-chip:hover {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   font-size: 13px;
   color: var(--ink-soft);
 }
@@ -5651,7 +5651,7 @@ html[data-m3="on"] #streak-chip:hover {
 .streak-share {
   margin-top: 6px;
   height: 32px;
-  padding: 0 18px;
+  padding: 0 16px;
   border-radius: 999px;
   border: 1px solid rgba(255, 190, 120, 0.45);
   background: rgba(255, 170, 90, 0.14);
@@ -6497,7 +6497,7 @@ html[data-quiet-boot="on"] .boot-splash {
 }
 
 .menu-list .menu-row {
-  gap: 10px;
+  gap: 12px;
   border: 1px solid var(--line-2, var(--line));
   border-radius: 12px !important;
   background: var(--panel-2);
@@ -6694,7 +6694,7 @@ html.is-android:not(.android-portrait) .toast-stack {
 
 .toast-stack > .toast {
   padding: 12px 16px 14px;
-  gap: 14px;
+  gap: 16px;
 }
 
 .toast-stack .toast-text {
@@ -6862,13 +6862,13 @@ html[data-m3="on"] .toast-stack .toast .btn {
 .name-grad {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .name-grad-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
@@ -6917,7 +6917,7 @@ html[data-m3="on"] .toast-stack .toast .btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   min-height: 36px;
   padding: 0 12px;

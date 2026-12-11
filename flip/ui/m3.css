@@ -652,7 +652,7 @@ html[data-m3="on"] .head-actions .check {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 8px 14px;
   border: 0;
   border-radius: var(--r-full);
@@ -877,7 +877,7 @@ html[data-m3="on"] .widget:hover {
 html[data-m3="on"] .widget-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 html[data-m3="on"] .widget-head h2 {
@@ -921,7 +921,7 @@ html[data-m3="on"] .dash-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(268px, 1fr));
   grid-auto-rows: auto;
-  gap: 14px;
+  gap: 16px;
   align-items: start;
 }
 
@@ -1002,7 +1002,7 @@ html[data-m3="on"] .link-btn:hover {
 html[data-m3="on"] .sched-row {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
+  gap: 8px;
   padding: 8px 10px;
   border-radius: var(--r-16);
   background: transparent;
@@ -1221,7 +1221,7 @@ html[data-m3="on"] .deadline-when {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -1235,7 +1235,7 @@ html[data-m3="on"] .deadline-when .pill {
 html[data-m3="on"] .dash-task {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
   padding: 9px 10px;
   border-radius: var(--r-16);
 }
@@ -1263,7 +1263,7 @@ html[data-m3="on"] .quick-add input {
 html[data-m3="on"] .figure-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 html[data-m3="on"] .figure {
@@ -1318,7 +1318,7 @@ html[data-m3="on"] .week-bar > strong {
 html[data-m3="on"] .progress {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex: 1 1 240px;
   min-width: 180px;
 }
@@ -1386,7 +1386,7 @@ html[data-m3="on"] .task-board {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: start;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
   width: 100%;
 }
@@ -1426,7 +1426,7 @@ html[data-m3="on"] .day-col.is-past .day-head span {
 html[data-m3="on"] .day-head {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
   padding: 4px 6px 0;
 }
@@ -1495,7 +1495,7 @@ html[data-m3="on"] .task {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: start;
-  gap: 9px;
+  gap: 8px;
   padding: 12px 12px 10px;
   border-radius: var(--shape-card);
   background: var(--glass-fill-strong);
@@ -1521,7 +1521,7 @@ html[data-m3="on"] .task-body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 html[data-m3="on"] .task-title {
@@ -1609,7 +1609,7 @@ html[data-m3="on"] .list-group h3 span {
 html[data-m3="on"] .tt-brush {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 12px;
 }
 
@@ -1900,7 +1900,7 @@ html[data-m3="on"] #timer-transport {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 12px;
 }
 
 html[data-m3="on"][data-stage="clock"] #timer-transport {
