@@ -526,6 +526,9 @@
     "Accent": "Màu nhấn",
     "Appearance": "Hiển thị",
     "Gradient background": "Nền chuyển sắc",
+    "Floating background shapes": "Hình nền trôi nổi",
+    "Shapes rise up the screen while they spin. Off keeps them spinning in place.":
+      "Hình dạng trôi lên trên màn hình trong lúc xoay. Tắt để chúng chỉ xoay tại chỗ.",
     "Discord Rich Presence": "Hiển thị trên Discord",
     "Download Flip for another PC": "Tải Flip cho máy khác",
     "Shows Flip is open, and whether a timer is running. Never your tasks, subjects or study time.":

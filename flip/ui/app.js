@@ -1363,6 +1363,20 @@
       )
     );
 
+    appearancePane.appendChild(
+      settingRow(
+        "Floating background shapes",
+        switchControl(
+          "Floating background shapes",
+          window.FlipShapes ? window.FlipShapes.isFloat() : false,
+          function (on) {
+            if (window.FlipShapes) window.FlipShapes.setFloat(on);
+          }
+        ),
+        "Shapes rise up the screen while they spin. Off keeps them spinning in place."
+      )
+    );
+
     /* ---- appearance > name ---- */
 
     /* The name after the greeting. A style is normalised through `nameStyleOf`
