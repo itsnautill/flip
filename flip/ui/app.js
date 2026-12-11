@@ -3098,7 +3098,7 @@
           { opacity: 1, transform: "scale(1)" },
           { opacity: 0, transform: "scale(0.985) translateY(4px)" }
         ],
-        { duration: 190, easing: "cubic-bezier(0.3, 0, 0.8, 0.15)", fill: "both" }
+        { duration: FlipMotion.dur("small"), easing: "cubic-bezier(0.3, 0, 0.8, 0.15)", fill: "both" }
       );
       leaving._flipExit = out;
       out.finished
@@ -3119,12 +3119,40 @@
     if (!booting) playSound("tab-switch");
     var fresh = document.querySelector('.view[data-view="' + name + '"]');
     if (fresh) {
+      /* Cards arrive in a short wave. This used to flip a .stagger class on
+         the whole view — two full style recalcs of every card in it per
+         switch. Now the first few cards get a WAAPI run each: compositor
+         work, no recalc, capped so a long list never holds the wave open. */
+      if (fresh._flipStagger) {
+        fresh._flipStagger.forEach(function (a) { a.cancel(); });
+      }
+      fresh._flipStagger = [];
       fresh.classList.remove("stagger");
-      void fresh.offsetWidth;
-      fresh.classList.add("stagger");
-      setTimeout(function () {
-        fresh.classList.remove("stagger");
-      }, 800);
+      if (window.FlipMotion && !FlipMotion.still()) {
+        var rootStyle = getComputedStyle(document.documentElement);
+        var step = parseFloat(rootStyle.getPropertyValue("--stagger-step")) || 0;
+        var cardDur = parseFloat(rootStyle.getPropertyValue("--m-card")) || 380;
+        var cards = fresh.querySelectorAll(
+          ".widget, .task, .day-col, .setting-row, .list-group"
+        );
+        var wave = Math.min(cards.length, 7);
+        for (var s = 0; s < wave; s++) {
+          fresh._flipStagger.push(
+            cards[s].animate(
+              [
+                { opacity: 0, transform: "translateY(10px) scale(0.996)" },
+                { opacity: 1, transform: "none" }
+              ],
+              {
+                duration: cardDur,
+                delay: step * s,
+                easing: "cubic-bezier(0.2, 0.75, 0.25, 1)",
+                fill: "backwards"
+              }
+            )
+          );
+        }
+      }
     }
 
     if (name !== "timer") {

@@ -2157,7 +2157,9 @@
     if (!grid) return;
     var cells = grid.querySelectorAll(".tt-cell.filled");
     for (var i = 0; i < cells.length; i++) {
-      cells[i].style.setProperty("--stagger-i", String(i));
+      /* capped with the CSS wave: past the seventh cell everything shares
+         the last beat, so a full grid never holds the arrival open */
+      cells[i].style.setProperty("--stagger-i", String(Math.min(i, 7)));
     }
     var view = grid.closest("section.view");
     if (!view) { grid.classList.remove("stagger"); return; }

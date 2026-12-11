@@ -36,14 +36,15 @@
     return mode() === "snappy";
   }
 
-  /* Small actions run 160ms (Extra: 200, Fast: 110); panels 280 (Extra: 320,
-     Fast: 180). Exits run short. Everything reads the mode live, so flipping
-     the setting mid-flight lands on the next animation, not the last. */
+  /* Mirrors the motion token sheet in tokens.css: small actions 150ms
+     (Extra: 200, Fast: 100); panels 260 (Extra: 320, Fast: 150). Exits run
+     short. Everything reads the mode live, so flipping the setting
+     mid-flight lands on the next animation, not the last. */
   function dur(kind) {
     var m = mode();
-    if (m === "fast") return kind === "panel" ? 180 : 110;
+    if (m === "fast") return kind === "panel" ? 150 : 100;
     if (m === "extra") return kind === "panel" ? 320 : 200;
-    return kind === "panel" ? 280 : 160;
+    return kind === "panel" ? 260 : 150;
   }
 
   /* WAAPI cannot resolve var() easings, so the tokens from tokens.css are
