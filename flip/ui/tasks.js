@@ -53,17 +53,20 @@
     document.getElementById("week-prev").addEventListener("click", function () {
       weekPinned = true;
       weekStart = Board.addDays(currentStart(), -7);
-      render(Board.view());
+      if (window.FlipMotion) FlipMotion.slide(boardEl, -1, function () { render(Board.view()); });
+      else render(Board.view());
     });
     document.getElementById("week-next").addEventListener("click", function () {
       weekPinned = true;
       weekStart = Board.addDays(currentStart(), 7);
-      render(Board.view());
+      if (window.FlipMotion) FlipMotion.slide(boardEl, 1, function () { render(Board.view()); });
+      else render(Board.view());
     });
     document.getElementById("week-today").addEventListener("click", function () {
       weekPinned = false;
       weekStart = Board.view() ? Board.view().week.start : Board.todayKey();
-      render(Board.view());
+      if (window.FlipMotion) FlipMotion.slide(boardEl, 1, function () { render(Board.view()); });
+      else render(Board.view());
     });
 
     filterEl.addEventListener("change", function () {
@@ -140,8 +143,15 @@
 
     boardEl.hidden = mode !== "board";
     listEl.hidden = mode !== "list";
-    if (mode === "board") renderBoard(view, days);
-    else renderList(view, days);
+    /* The rebuild runs inside a FLIP pass: surviving cards slide to their new
+       place, arrivals rise in, departures fade in the hole they left. */
+    if (mode === "board") {
+      if (window.FlipMotion) FlipMotion.flip(boardEl, function () { renderBoard(view, days); });
+      else renderBoard(view, days);
+    } else {
+      if (window.FlipMotion) FlipMotion.flip(listEl, function () { renderList(view, days); });
+      else renderList(view, days);
+    }
   }
 
   function weekDays() {
@@ -322,6 +332,9 @@
 
   function taskCard(task, draggable) {
     var card = Board.el("article", "task" + (task.done ? " done" : ""));
+    /* The FLIP anchor: render() rebuilds the board, and FlipMotion uses this
+       id to slide every surviving card from its old spot to its new one. */
+    card.setAttribute("data-flip-id", task.id);
 
     if (draggable) {
       card.draggable = true;
@@ -334,6 +347,14 @@
       card.addEventListener("dragend", function () {
         dragId = null;
         card.classList.remove("dragging");
+        /* The drop settles with a small bounce, not a hard snap. */
+        if (window.FlipMotion && !FlipMotion.still()) {
+          card.classList.add("landed");
+          card.addEventListener("animationend", function onLand() {
+            card.classList.remove("landed");
+            card.removeEventListener("animationend", onLand);
+          });
+        }
       });
     }
 
@@ -346,6 +367,14 @@
     );
     check.addEventListener("change", function () {
       if (window.FlipSound) window.FlipSound.play(task.done ? "task-uncheck" : "task-check");
+      /* The tick lands with a small accent ring (JS-driven so re-renders
+         never replay it on tasks that were already done). */
+      if (window.FlipMotion && !task.done) {
+        FlipMotion.run(check, [
+          { boxShadow: "0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent)" },
+          { boxShadow: "0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent)" }
+        ], { duration: 320, easing: "ease-out", fill: "none" });
+      }
       Board.action({ kind: "toggleTask", id: task.id });
     });
     card.appendChild(check);
@@ -973,6 +1002,14 @@
     );
     check.addEventListener("change", function () {
       if (window.FlipSound) window.FlipSound.play(task.done ? "task-uncheck" : "task-check");
+      /* The tick lands with a small accent ring (JS-driven so re-renders
+         never replay it on tasks that were already done). */
+      if (window.FlipMotion && !task.done) {
+        FlipMotion.run(check, [
+          { boxShadow: "0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent)" },
+          { boxShadow: "0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent)" }
+        ], { duration: 320, easing: "ease-out", fill: "none" });
+      }
       Board.action({ kind: "toggleTask", id: task.id });
     });
     row.appendChild(check);
