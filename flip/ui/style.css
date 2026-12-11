@@ -4377,62 +4377,83 @@ input[type="checkbox"]:checked:hover,
 
 /* a section arrives with a short rise instead of snapping in */
 .view.active {
-  animation: flip-rise 0.26s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  animation: flip-rise var(--m-view, 0.3s) cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
-/* cards inside the arriving section follow each other in, once per switch */
+/* cards inside the arriving section follow each other in, once per switch;
+   the rhythm is one token (--stagger-step), capped past the seventh card so
+   a long list never holds the wave open */
 .stagger .widget,
 .stagger .task,
 .stagger .day-col,
 .stagger .setting-row,
 .stagger .list-group {
-  animation: flip-rise 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  animation: flip-rise var(--m-card, 0.42s) cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
 .stagger .widget:nth-child(2),
 .stagger .task:nth-child(2),
 .stagger .day-col:nth-child(2),
-.stagger .setting-row:nth-child(2) {
-  animation-delay: 35ms;
+.stagger .setting-row:nth-child(2),
+.stagger .list-group:nth-child(2) {
+  animation-delay: var(--stagger-step, 0ms);
 }
 
 .stagger .widget:nth-child(3),
 .stagger .task:nth-child(3),
 .stagger .day-col:nth-child(3),
-.stagger .setting-row:nth-child(3) {
-  animation-delay: 70ms;
+.stagger .setting-row:nth-child(3),
+.stagger .list-group:nth-child(3) {
+  animation-delay: calc(var(--stagger-step, 0ms) * 2);
 }
 
 .stagger .widget:nth-child(4),
 .stagger .task:nth-child(4),
-.stagger .day-col:nth-child(4) {
-  animation-delay: 105ms;
+.stagger .day-col:nth-child(4),
+.stagger .setting-row:nth-child(4),
+.stagger .list-group:nth-child(4) {
+  animation-delay: calc(var(--stagger-step, 0ms) * 3);
 }
 
 .stagger .widget:nth-child(5),
 .stagger .task:nth-child(5),
-.stagger .day-col:nth-child(5) {
-  animation-delay: 140ms;
+.stagger .day-col:nth-child(5),
+.stagger .setting-row:nth-child(5),
+.stagger .list-group:nth-child(5) {
+  animation-delay: calc(var(--stagger-step, 0ms) * 4);
 }
 
 .stagger .widget:nth-child(6),
 .stagger .task:nth-child(6),
-.stagger .day-col:nth-child(6) {
-  animation-delay: 175ms;
+.stagger .day-col:nth-child(6),
+.stagger .setting-row:nth-child(6),
+.stagger .list-group:nth-child(6) {
+  animation-delay: calc(var(--stagger-step, 0ms) * 5);
 }
 
+.stagger .widget:nth-child(7),
 .stagger .task:nth-child(7),
-.stagger .day-col:nth-child(7) {
-  animation-delay: 210ms;
+.stagger .day-col:nth-child(7),
+.stagger .setting-row:nth-child(7),
+.stagger .list-group:nth-child(7) {
+  animation-delay: calc(var(--stagger-step, 0ms) * 6);
+}
+
+.stagger .widget:nth-child(n + 8),
+.stagger .task:nth-child(n + 8),
+.stagger .day-col:nth-child(n + 8),
+.stagger .setting-row:nth-child(n + 8),
+.stagger .list-group:nth-child(n + 8) {
+  animation-delay: calc(var(--stagger-step, 0ms) * 7);
 }
 
 /* cards lift a hair under the cursor */
 .task,
 .widget {
   transition:
-    transform 0.18s cubic-bezier(0.2, 0.75, 0.25, 1),
-    box-shadow 0.18s ease,
-    border-color 0.18s ease;
+    transform var(--dur-200, 0.18s) cubic-bezier(0.2, 0.75, 0.25, 1),
+    box-shadow var(--dur-200, 0.18s) ease,
+    border-color var(--dur-200, 0.18s) ease;
 }
 
 .task:hover,
@@ -4480,7 +4501,7 @@ input[type="checkbox"]:checked:hover,
 
 /* the week bar glides to its new value */
 #week-bar-fill {
-  transition: width 0.5s cubic-bezier(0.2, 0.75, 0.25, 1);
+  transition: width var(--dur-300, 0.3s) cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4647,16 +4668,9 @@ input[type="checkbox"]:checked:hover,
   transform: scale(0.985);
 }
 
-.stagger .tt-cell {
-  animation: flip-rise 0.4s cubic-bezier(0.2, 0.75, 0.25, 1) both;
-}
-
-.stagger .tt-cell:nth-child(2) { animation-delay: 18ms; }
-.stagger .tt-cell:nth-child(3) { animation-delay: 36ms; }
-.stagger .tt-cell:nth-child(4) { animation-delay: 54ms; }
-.stagger .tt-cell:nth-child(5) { animation-delay: 72ms; }
-.stagger .tt-cell:nth-child(6) { animation-delay: 90ms; }
-.stagger .tt-cell:nth-child(7) { animation-delay: 108ms; }
+/* the timetable cells stagger from timetable.js (--stagger-i per cell);
+   polish.css owns that rule — this file used to repeat it with its own
+   delays, and the two fought */
 
 /* the column you are dragging onto breathes */
 .day-col.drop {
@@ -4706,36 +4720,6 @@ input[type="checkbox"]:checked:hover,
 
 /* --------------------------------------------------- motion: three modes */
 
-@keyframes modal-spring {
-  from {
-    opacity: 0;
-    transform: scale(0.93) translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes soft-breathe {
-  0%,
-  100% {
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  }
-  50% {
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.11);
-  }
-}
-
-@keyframes week-shimmer {
-  from {
-    background-position: -200px 0;
-  }
-  to {
-    background-position: calc(100% + 200px) 0;
-  }
-}
-
 /* The active pill marks the tab; the old pop animation replayed on every
    switch and, with hovering, made the rail flicker while moving between tabs. */
 
@@ -4747,96 +4731,50 @@ input[type="checkbox"]:checked:hover,
   transform: translateY(0) scale(0.97);
 }
 
-/* ---- Extra: longer, wider, with a little life at rest ---- */
-html[data-motion="extra"] .view.active {
-  animation-duration: 0.4s;
-}
-
-/* Tasks keep the Normal animation at every level: the Extra task cards
-   (0.58s + 55ms delay) read as floaty next to the tighter Normal one, so
-   only widgets, day columns and cells get the longer take. */
-html[data-motion="extra"] .stagger .widget,
-html[data-motion="extra"] .stagger .day-col {
-  animation-duration: 0.58s;
-  animation-delay: 55ms;
-}
-
-html[data-motion="extra"] .stagger .tt-cell {
-  animation-duration: 0.62s;
-}
-
-html[data-motion="extra"] .modal {
-  animation: modal-spring 0.34s cubic-bezier(0.18, 0.9, 0.3, 1.1) both;
-}
+/* ---- motion levels -------------------------------------------------------
+   Extra / Normal / Fast / Snappy are one token sheet in tokens.css and every
+   duration above reads it, so the levels need no per-rule copies here. What
+   is left is what tokens cannot express: Extra's little life at rest. */
 
 html[data-motion="extra"] .widget:hover {
   transform: translateY(-4px);
 }
 
-html[data-motion="extra"] #timer-group {
-  animation: soft-breathe 5.5s ease-in-out infinite;
-}
-
+/* Extra's one resting loop: a light band sweeps the week bar. It rides on a
+   compositor-only transform — never background-position or box-shadow, which
+   repaint every frame — and the loop exists only at Extra. */
 html[data-motion="extra"] #week-bar-fill {
-  background-image: linear-gradient(
+  position: relative;
+  overflow: hidden;
+}
+
+html[data-motion="extra"] #week-bar-fill::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: linear-gradient(
     100deg,
-    transparent 25%,
-    rgba(255, 255, 255, 0.4) 50%,
-    transparent 75%
+    transparent,
+    rgba(255, 255, 255, 0.45),
+    transparent
   );
-  background-size: 200px 100%;
-  background-repeat: no-repeat;
+  transform: translateX(-130%);
   animation: week-shimmer 2.8s ease-in-out infinite;
+  pointer-events: none;
 }
 
-/* ---- Fast: everything shortens, nothing loops ---- */
-html[data-motion="fast"] .view.active {
-  animation-duration: 0.14s;
-}
-
-html[data-motion="fast"] .stagger .widget,
-html[data-motion="fast"] .stagger .task,
-html[data-motion="fast"] .stagger .day-col,
-html[data-motion="fast"] .stagger .setting-row {
-  animation-duration: 0.2s;
-  animation-delay: 0ms;
-}
-
-html[data-motion="fast"] .stagger .tt-cell {
-  animation-duration: 0.22s;
-}
-
-html[data-motion="fast"] .modal {
-  animation-duration: 0.14s;
-}
-
-html[data-motion="fast"] .task,
-html[data-motion="fast"] .widget,
-html[data-motion="fast"] .tt-cell,
-html[data-motion="fast"] .btn,
-html[data-motion="fast"] .tab,
-html[data-motion="fast"] #week-bar-fill {
-  transition-duration: 0.1s;
-}
-
-html[data-motion="fast"] .tab.active {
-  animation: none;
-}
-
-html[data-motion="fast"] #timer-group,
-html[data-motion="fast"] #week-bar-fill {
-  animation: none;
-}
-
-html[data-motion="fast"] #week-bar-fill {
-  background-image: none;
+@keyframes week-shimmer {
+  to {
+    transform: translateX(390%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tab.active,
-  html[data-motion="extra"] .modal,
-  html[data-motion="extra"] #timer-group,
-  html[data-motion="extra"] #week-bar-fill {
+  html[data-motion="extra"] #week-bar-fill::after {
     animation: none;
   }
 

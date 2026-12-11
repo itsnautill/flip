@@ -1724,9 +1724,9 @@ html[data-m3="on"] .head-actions .check .tick {
     transform var(--dur-200) var(--ease-enter);
 }
 
-/* View changes are page-level. */
+/* View changes are page-level, timed by the level's --m-view token. */
 html[data-m3="on"] .view.active {
-  animation: view-in var(--dur-500) var(--ease-enter);
+  animation: view-in var(--m-view, var(--dur-500)) var(--ease-enter);
 }
 
 /* The rail pill moves at the card duration, not with a spring. */
@@ -1780,28 +1780,24 @@ html[data-motion="snappy"] .toast {
 
 /* ================================= 27. dialogs, sync and settings motion */
 
-/* Settings and Wi-Fi sync open the same way every dialog does: Normal and
-   Extra rise in, Fast and Snappy are instant. */
-html[data-motion="normal"] .overlay,
-html[data-motion="extra"] .overlay {
+/* Settings and Wi-Fi sync open the same way every dialog does: one rule,
+   re-timed per level by the motion token sheet in tokens.css (Extra stretches
+   it, Fast shortens it, Snappy kills it in the snappy block above). */
+.overlay {
   animation: overlay-in var(--dur-200) var(--ease-enter) !important;
 }
 
-html[data-motion="normal"] .modal,
-html[data-motion="extra"] .modal {
+.modal {
   animation: modal-in var(--dur-300) var(--ease-enter) !important;
 }
 
 /* Settings settles down into place; the sync sheet rises a little further,
-   because it reads as a sheet. Extra once switched every dialog animation
-   off, so these deliberately outrank that older rule. */
-html[data-motion="normal"] .overlay .modal.modal-settings,
-html[data-motion="extra"] .overlay .modal.modal-settings {
+   because it reads as a sheet. */
+.overlay .modal.modal-settings {
   animation: settings-in var(--dur-300) var(--ease-enter) !important;
 }
 
-html[data-motion="normal"] .overlay .modal.modal-sync,
-html[data-motion="extra"] .overlay .modal.modal-sync {
+.overlay .modal.modal-sync {
   animation: sync-sheet-in var(--dur-300) var(--ease-enter) !important;
 }
 
@@ -1820,24 +1816,20 @@ html[data-motion="extra"] .overlay .modal.modal-sync {
 }
 
 /* Closing is the reverse, and board.js holds the layer for the exit. */
-html[data-motion="normal"] .overlay.is-closing,
-html[data-motion="extra"] .overlay.is-closing {
+.overlay.is-closing {
   animation: overlay-out var(--dur-exit-200) var(--ease-exit) forwards !important;
   pointer-events: none;
 }
 
-html[data-motion="normal"] .overlay.is-closing .modal,
-html[data-motion="extra"] .overlay.is-closing .modal {
+.overlay.is-closing .modal {
   animation: modal-out var(--dur-exit-200) var(--ease-exit) forwards !important;
 }
 
-html[data-motion="normal"] .overlay.is-closing .modal.modal-settings,
-html[data-motion="extra"] .overlay.is-closing .modal.modal-settings {
+.overlay.is-closing .modal.modal-settings {
   animation-name: settings-out !important;
 }
 
-html[data-motion="normal"] .overlay.is-closing .modal.modal-sync,
-html[data-motion="extra"] .overlay.is-closing .modal.modal-sync {
+.overlay.is-closing .modal.modal-sync {
   animation-name: sync-sheet-out !important;
 }
 
@@ -1868,9 +1860,7 @@ html[data-motion="extra"] .overlay.is-closing .modal.modal-sync {
   }
 }
 
-/* Fast and Snappy keep every dialog swap instant. */
-html[data-motion="fast"] .overlay,
-html[data-motion="fast"] .modal,
+/* Snappy alone keeps every dialog swap instant (Fast just runs them short). */
 html[data-motion="snappy"] .overlay,
 html[data-motion="snappy"] .modal {
   animation: none !important;

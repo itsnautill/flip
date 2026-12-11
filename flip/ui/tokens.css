@@ -195,13 +195,19 @@
        --dur-300  cards, dialogs, the rail pill, progress length, shape morphs
        --dur-500  page level: view changes, idle fade, the clock glide
      Exits run at 70% of the duration with --ease-exit. */
-  --dur-100: 120ms;
-  --dur-200: 200ms;
-  --dur-300: 300ms;
-  --dur-500: 500ms;
-  --dur-exit-200: 140ms;
-  --dur-exit-300: 210ms;
-  --dur-exit-500: 350ms;
+  --dur-100: 110ms;
+  --dur-200: 180ms;
+  --dur-300: 280ms;
+  --dur-500: 420ms;
+  --dur-exit-200: 130ms;
+  --dur-exit-300: 200ms;
+  --dur-exit-500: 300ms;
+  /* The view entry and the per-card stagger wave (setView re-triggers them).
+     --stagger-step is the gap between cards; cards past the seventh share the
+     last gap so a long list never holds the wave open. */
+  --m-view: 300ms;
+  --m-card: 380ms;
+  --stagger-step: 30ms;
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
@@ -376,9 +382,11 @@ html[data-m3="on"] {
   --r-control: var(--r-full);
 }
 
-/* Less motion, less transparency: solid tints and no scrolling waves. */
+/* Less motion, less transparency: solid tints and no scrolling waves.
+   :root:root outranks the per-level sheet below, so the OS setting always
+   wins over whatever level the app has stored. */
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root:root {
     --dur-100: 1ms;
     --dur-200: 1ms;
     --dur-300: 1ms;
@@ -399,4 +407,76 @@ html[data-m3="on"] {
     --spring-effects-default: linear(0, 1);
     --spring-effects-slow: linear(0, 1);
   }
+}
+
+/* --------------------------------------------------------- motion levels
+   One sheet, one knob per level. Every animated rule in the app consumes
+   the same --dur-* / --m-* / --stagger-step / --speed tokens, so a level
+   change re-times the whole interface without any per-rule overrides:
+     extra   the same choreography, stretched; cards arrive in a slow wave
+     normal  the values :root describes above
+     fast    the same choreography, much shorter, no stagger wave
+     snappy  nothing travels; frost drops to tint and shapes park            */
+html[data-motion="extra"] {
+  --dur-100: 140ms;
+  --dur-200: 220ms;
+  --dur-300: 360ms;
+  --dur-500: 560ms;
+  --dur-exit-200: 160ms;
+  --dur-exit-300: 250ms;
+  --dur-exit-500: 400ms;
+  --dur-spatial-fast: 260ms;
+  --dur-spatial-default: 400ms;
+  --dur-spatial-slow: 600ms;
+  --dur-effects-fast: 200ms;
+  --dur-effects-default: 320ms;
+  --dur-effects-slow: 500ms;
+  --speed: 1.15;
+  --m-view: 420ms;
+  --m-card: 480ms;
+  --stagger-step: 40ms;
+}
+
+html[data-motion="normal"] {
+  --speed: 1;
+}
+
+html[data-motion="fast"] {
+  --dur-100: 70ms;
+  --dur-200: 110ms;
+  --dur-300: 160ms;
+  --dur-500: 220ms;
+  --dur-exit-200: 80ms;
+  --dur-exit-300: 120ms;
+  --dur-exit-500: 160ms;
+  --dur-spatial-fast: 110ms;
+  --dur-spatial-default: 160ms;
+  --dur-spatial-slow: 220ms;
+  --dur-effects-fast: 80ms;
+  --dur-effects-default: 120ms;
+  --dur-effects-slow: 180ms;
+  --speed: 0.55;
+  --m-view: 180ms;
+  --m-card: 200ms;
+  --stagger-step: 0ms;
+}
+
+html[data-motion="snappy"] {
+  --dur-100: 1ms;
+  --dur-200: 1ms;
+  --dur-300: 1ms;
+  --dur-500: 1ms;
+  --dur-exit-200: 1ms;
+  --dur-exit-300: 1ms;
+  --dur-exit-500: 1ms;
+  --dur-spatial-fast: 1ms;
+  --dur-spatial-default: 1ms;
+  --dur-spatial-slow: 1ms;
+  --dur-effects-fast: 1ms;
+  --dur-effects-default: 1ms;
+  --dur-effects-slow: 1ms;
+  --speed: 0.01;
+  --m-view: 1ms;
+  --m-card: 1ms;
+  --stagger-step: 0ms;
 }
