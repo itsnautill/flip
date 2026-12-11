@@ -254,6 +254,14 @@ html[data-m3="on"] .tt-toolbar .check:has(input:disabled) {
   cursor: default;
 }
 
+/* The dev FPS badge is appended to the body, so the body-flow rule above
+   would turn it into a page row at the bottom of the window. It is a fixed
+   overlay like the splash and the tour, and the topmost layer at that. */
+html[data-m3="on"] body > .fps-overlay {
+  position: fixed;
+  z-index: 1000;
+}
+
 /* ======================================================================
    4. Frosted surfaces
    Cards, widgets, header chips and menus are real frosted glass: a
