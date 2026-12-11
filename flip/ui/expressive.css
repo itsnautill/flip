@@ -141,92 +141,74 @@ html[data-m3="on"] .chrome-right .icon-btn {
 
 /* ======================================================================
    3. Timetable toolbar
-   Lock, Weekend, Undo, Redo, Import, Template, Add row and Reset live on
-   one frosted pill that sticks just below the top bars while the grid
-   scrolls. Icons with tooltips, grouped in small clusters.
+   Lock, Weekend, Undo, Redo, Import, Template, Add row and Reset live in
+   the header's right-hand cluster, in flow beside the title where they
+   used to be — no floating pill, nothing sticking over the grid. The
+   labelled buttons say what they do; only Undo/Redo stay icon-only.
    ====================================================================== */
 
 html[data-m3="on"] .tt-toolbar {
-  position: sticky;
-  top: calc(var(--header-top) + 4px);
-  z-index: 30;
   display: flex;
   align-items: center;
   gap: 6px;
-  width: fit-content;
+  flex-wrap: wrap;
   max-width: 100%;
-  padding: 4px;
-  margin-bottom: 12px;
-  border-radius: var(--r-full);
-  background: var(--glass-fill-strong);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid color-mix(in srgb, var(--outline) 26%, transparent);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -12px rgba(0, 0, 0, 0.18);
-}
-
-/* Small windows: the groups wrap onto a second row instead of escaping
-   the pill or shrinking under the top bars. */
-@media (max-width: 1100px) {
-  html[data-m3="on"] .tt-toolbar {
-    flex-wrap: wrap;
-    border-radius: 22px;
-  }
-}
-
-html[data-m3="on"] .tt-toolbar .tt-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 4px;
 }
 
 /* A group whose every control is hidden (the other mode, a lock) leaves
    no gap behind. */
+html[data-m3="on"] .tt-toolbar .tt-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 html[data-m3="on"] .tt-toolbar .tt-group:not(:has(*:not([hidden]))) {
   display: none;
 }
 
+/* Undo and Redo keep their arrows (the one pair everyone knows); the
+   header-row tonal style in refine.css sizes the labelled buttons. */
 html[data-m3="on"] .tt-toolbar .icon-btn {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border: 0;
   background: transparent;
 }
 
 html[data-m3="on"] .tt-toolbar .icon-btn:hover {
-  background: var(--surface-container-high);
+  background: var(--state-hover);
 }
 
-/* The cal-nav cluster keeps its members but loses the old right-aligned
-   layout: it is a group on the toolbar now. */
+/* The cal-nav cluster shows only in calendar mode (calendar.css owns the
+   mode switch); it is one group among the others here. */
 html[data-m3="on"] .tt-toolbar .cal-nav {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-/* Weekend: an icon toggle. The real checkbox stays in the DOM for the
-   timetable's state handling; the label is the chip. */
+/* Weekend: a tonal chip with its label, not an icon you have to guess. The
+   real checkbox stays in the DOM for the timetable's state handling. */
 html[data-m3="on"] .tt-toolbar .check {
   position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
   border: 0;
   border-radius: var(--r-full);
   background: transparent !important;
   color: var(--on-surface-variant);
+  font: 500 13px/1 var(--font-ui);
   cursor: pointer;
   transition: background var(--dur-effects-fast) var(--spring-effects-fast),
     color var(--dur-effects-fast) var(--spring-effects-fast);
 }
 
 html[data-m3="on"] .tt-toolbar .check:hover {
-  background: var(--surface-container-high) !important;
+  background: var(--state-hover) !important;
   color: var(--on-surface);
 }
 

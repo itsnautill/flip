@@ -177,6 +177,7 @@
     "Click a slot to add a subject. Click a filled slot to open its tasks. :)": "Bấm vào ô trống để thêm môn. Bấm vào ô đã có để mở việc của môn đó. :)",
     "Weekend": "Cuối tuần",
     "Import": "Nhập",
+    "Lock": "Khoá",
     "Add row": "Thêm hàng",
     "Reset": "Đặt lại",
     "Import an .xlsx timetable - hold Shift to save a template": "Nhập thời khóa biểu .xlsx - giữ Shift để lưu mẫu",

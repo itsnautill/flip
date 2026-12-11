@@ -195,11 +195,11 @@
                needs it. Only visible while the calendar is on screen. -->
           <button class="cal-help" type="button" id="cal-help" aria-label="Calendar help" aria-haspopup="dialog">?</button>
         </div>
-      </div>
-      <!-- One expressive toolbar for everything the timetable and the calendar
-           can do. It floats on frosted glass and sticks just below the top
-           bars while the grid scrolls underneath. -->
-      <div id="tt-toolbar" class="tt-toolbar" role="toolbar" aria-label="Timetable tools">
+        <!-- One toolbar for everything the timetable and the calendar can do,
+             in the header's right-hand cluster where it used to live. It sits
+             in flow beside the title, so it never covers the grid. -->
+        <div class="head-actions">
+          <div id="tt-toolbar" class="tt-toolbar" role="toolbar" aria-label="Timetable tools">
         <!-- The calendar's own controls: Week/Month, the arrows and Today.
              They live on the same toolbar and only show while the calendar
              pane is on screen. -->
@@ -217,13 +217,15 @@
           </button>
         </div>
         <span class="tt-group">
-          <button class="btn icon-only" type="button" id="tt-lock" aria-pressed="false" aria-label="Lock timetable" title="Lock timetable">
-            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="6.5" rx="1.8"/><path d="M5.5 7V5.4a2.5 2.5 0 015 0V7"/></svg>
+          <button class="btn" type="button" id="tt-lock" aria-pressed="false" aria-label="Lock timetable" title="Lock timetable">
+                        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="6.5" rx="1.8"/><path d="M5.5 7V5.4a2.5 2.5 0 015 0V7"/></svg>
+            <span>Lock</span>
           </button>
           <label class="check" title="Show the weekend columns" aria-label="Show the weekend columns">
             <input type="checkbox" id="tt-weekend">
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M5.5 2v3M10.5 2v3M2.5 7h11M8 9.5v2M7 10.5h2"/></svg>
-          </label>
+              <span>Weekend</span>
+            </label>
         </span>
         <span class="tt-group">
           <button class="btn icon-only" type="button" id="tt-undo" title="Undo (Ctrl+Z)" aria-label="Undo">
@@ -234,22 +236,16 @@
           </button>
         </span>
         <span class="tt-group">
-          <button class="btn icon-only" type="button" id="tt-import" title="Import a timetable from an .xlsx file" aria-label="Import a timetable">
-            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M5 7.5L8 10.5l3-3M2.5 12v1a1.5 1.5 0 001.5 1.5h8A1.5 1.5 0 0013.5 13v-1"/></svg>
-          </button>
-          <button class="btn icon-only" type="button" id="tt-template" title="Save an empty timetable you can fill in" aria-label="Download a template">
-            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M5 7.5L8 10.5l3-3M2.5 12v1a1.5 1.5 0 001.5 1.5h8A1.5 1.5 0 0013.5 13v-1"/></svg>
-          </button>
+          <button class="btn" type="button" id="tt-import" title="Import a timetable from an .xlsx file" aria-label="Import a timetable">Import</button>
+          <button class="btn" type="button" id="tt-template" title="Save an empty timetable you can fill in" aria-label="Download a template">Download Template</button>
         </span>
         <span class="tt-group">
-          <button class="btn primary icon-only" type="button" id="tt-add-period" title="Add a row" aria-label="Add a row">
-            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg>
-          </button>
-          <button class="btn danger icon-only" type="button" id="tt-reset" title="Clear the whole timetable (asks first)" aria-label="Reset the timetable">
-            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 11-1.6-3.9M13.5 2.5V6h-3.5"/></svg>
-          </button>
+          <button class="btn primary" type="button" id="tt-add-period" title="Add a row" aria-label="Add a row">Add row</button>
+          <button class="btn danger" type="button" id="tt-reset" title="Clear the whole timetable (asks first)" aria-label="Reset the timetable">Reset</button>
         </span>
-        <input type="file" id="tt-file" accept=".xlsx" hidden>
+          <input type="file" id="tt-file" accept=".xlsx" hidden>
+          </div>
+        </div>
       </div>
       <div id="tt-wave" class="wave-host" hidden></div>
       <!-- The timetable pane: everything that belongs to week-grid mode and
