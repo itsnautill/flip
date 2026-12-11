@@ -403,6 +403,18 @@
     panel.appendChild(foot);
     overlay.appendChild(panel);
     root.appendChild(overlay);
+    /* The dialog grows out of the control that called it: the last
+       pointerdown is close enough every time, and the CSS open/close
+       transitions read the same origin on the way out. */
+    if (window.FlipMotion) {
+      var originPt = FlipMotion.point();
+      if (originPt) {
+        var pr = panel.getBoundingClientRect();
+        panel.style.transformOrigin =
+          Math.max(0, Math.min(pr.width, originPt.x - pr.left)) + "px " +
+          Math.max(0, Math.min(pr.height, originPt.y - pr.top)) + "px";
+      }
+    }
     /* A dialog the app reopens on its own (Settings after a language change) is
        not a user action, so it does not announce itself. */
     if (!opts.silent) cue("dialog-open");
@@ -585,8 +597,12 @@
         selfBacks++;
         window.history.back();
       }
-      layer.remove();
-      currentMenu = null;
+      var finish = function () {
+        layer.remove();
+        currentMenu = null;
+      };
+      if (closeMotion) closeMotion(finish);
+      else finish();
     }
 
     function onOutside(event) {
@@ -676,6 +692,14 @@
 
     currentMenu = panel;
     closeCurrentMenu = close;
+    /* The menu grows out of the point that opened it, and closes back into
+       it (FlipMotion.from returns that closer). */
+    var anchorPoint = typeof anchor.getBoundingClientRect === "function"
+      ? { x: rect.left + rect.width / 2, y: rect.bottom }
+      : { x: rect.right, y: rect.bottom };
+    var closeMotion = window.FlipMotion
+      ? FlipMotion.from(panel, anchorPoint)
+      : function (done) { if (done) done(); };
     document.addEventListener("pointerdown", onOutside, true);
     document.addEventListener("keydown", onKey, true);
     window.addEventListener("popstate", onPop);

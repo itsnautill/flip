@@ -7145,3 +7145,127 @@ textarea:disabled {
 .deadline-text {
   min-width: 0;
 }
+
+/* ======================================================================
+   Motion family — one spring behind every control.
+   Buttons press down softly and spring back; tasks lift, land and settle;
+   the timer's finish pulse grows an accent ring; imported classes and
+   staggered lists arrive one after another. Transform and opacity only.
+   ====================================================================== */
+
+/* ---- buttons: soft press, spring back -------------------------------- */
+
+.btn,
+.icon-btn,
+.seg-btn,
+.chip-btn,
+.settings-nav button {
+  transition: transform var(--dur-200) var(--spring-effects-default),
+    background-color var(--dur-200) ease,
+    border-color var(--dur-200) ease,
+    color var(--dur-200) ease,
+    box-shadow var(--dur-200) ease,
+    opacity var(--dur-200) ease;
+}
+
+.btn:active,
+.icon-btn:active,
+.seg-btn:active,
+.chip-btn:active,
+.settings-nav button:active {
+  transform: scale(0.96);
+  transition-duration: var(--dur-100);
+}
+
+/* Buttons that are being dragged or disabled never scale. */
+.btn:disabled:active,
+.icon-btn:disabled:active,
+.chip-btn:disabled:active {
+  transform: none;
+}
+
+/* ---- tasks: drag lifts, the drop lands with a small bounce ----------- */
+
+.task {
+  transition: transform var(--dur-200) var(--spring-effects-default),
+    box-shadow var(--dur-200) ease,
+    opacity var(--dur-200) ease;
+}
+
+.task.dragging {
+  opacity: 0.82;
+  transform: scale(1.03) rotate(0.4deg);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+  cursor: grabbing;
+  z-index: 1;
+}
+
+@keyframes task-land {
+  0% { transform: scale(1.03); }
+  55% { transform: scale(0.985); }
+  100% { transform: scale(1); }
+}
+
+.task.landed {
+  animation: task-land 260ms var(--spring-effects-default);
+  pointer-events: none;
+}
+
+/* The checkmark draws itself with a spring instead of a bare ease. */
+.task input[type="checkbox"]::before,
+.subject-task input[type="checkbox"]::before {
+  transition: transform 180ms var(--spring-effects-default);
+}
+
+/* ---- timer finish: the gentle pulse gains an accent ring ------------- */
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 38%, transparent); }
+  100% { box-shadow: 0 0 0 18px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+
+#timer-group.finished-pulse {
+  animation: pulse 0.5s var(--ease-standard), pulse-ring 0.7s var(--ease-standard);
+}
+
+/* ---- staggered arrivals: imported classes, one after another --------- */
+
+.stagger .tt-cell {
+  animation: flip-rise 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  animation-delay: calc(var(--stagger-i, 0) * 24ms);
+}
+
+/* Reduced motion (or the Snappy setting) keeps the arrival, loses the travel. */
+@media (prefers-reduced-motion: reduce) {
+  .task,
+  .btn,
+  .icon-btn,
+  .seg-btn,
+  .chip-btn,
+  .settings-nav button {
+    transition-duration: 1ms;
+  }
+  .task.landed,
+  .stagger .tt-cell {
+    animation-duration: 1ms;
+  }
+}
+
+/* ---- theme and accent changes crossfade ------------------------------- */
+
+/* html.theme-fade is added for ~380ms while a new palette lands (see
+   crossfadeTheme in app.js): every colour property becomes a transition, so
+   light↔dark and hue changes roll instead of snapping. */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition: background-color 260ms ease,
+    color 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease,
+    fill 260ms ease,
+    stroke 260ms ease,
+    opacity 160ms ease,
+    transform var(--dur-200) var(--spring-effects-default) !important;
+}
