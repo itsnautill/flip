@@ -1135,7 +1135,13 @@
       weekAnchor = weekAnchor || mondayOf(new Date());
       weekAnchor = new Date(weekAnchor.getFullYear(), weekAnchor.getMonth(), weekAnchor.getDate() + delta * 7);
     }
-    render();
+    /* The grid glides in the direction the user is going. */
+    var host = layout === "month" ? monthScroll : weekScroll;
+    if (window.FlipMotion) {
+      FlipMotion.slide(host, delta, render);
+    } else {
+      render();
+    }
   }
 
   function goToday() {

@@ -2142,10 +2142,29 @@
         if (ok) {
           Board.closeModal();
           Board.toast(merge ? "Timetable merged" : "Timetable imported");
+          staggerTimetable();
         }
         return null;
       }
     );
+  }
+
+  /* An import lands as a quick stagger: each class cell rises in, a beat
+     after the one before it, row-major across the grid. */
+  function staggerTimetable() {
+    if (window.FlipMotion && FlipMotion.still()) return;
+    var grid = document.getElementById("tt-grid");
+    if (!grid) return;
+    var cells = grid.querySelectorAll(".tt-cell.filled");
+    for (var i = 0; i < cells.length; i++) {
+      cells[i].style.setProperty("--stagger-i", String(i));
+    }
+    var view = grid.closest("section.view");
+    if (!view) { grid.classList.remove("stagger"); return; }
+    view.classList.remove("stagger");
+    void view.offsetWidth;
+    view.classList.add("stagger");
+    setTimeout(function () { view.classList.remove("stagger"); }, 1200);
   }
 
   /* ----------------------------------------------------------- xlsx import */
