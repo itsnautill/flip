@@ -1,0 +1,54 @@
+/* Flip — the expressive redesign layer.
+
+   Loaded last. Material 3 Expressive look: solid tonal card surfaces with
+   soft shadows, frosted glass reserved for the floating bars, the animated
+   background shape layer, and one hero item per screen. Colour still comes
+   from the one accent through the tokens, so light and dark both follow. */
+
+/* ======================================================================
+   1. Background shapes
+   ====================================================================== */
+
+#bg-shapes {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Content rides above the shapes; the bars ride above the content. */
+html[data-m3="on"] #app {
+  z-index: 1;
+}
+
+#bg-shapes .bg-shape {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  opacity: 0.6;
+}
+
+/* Soft accent tones: they follow the one accent and both themes, because
+   every tone below is mixed from the theme's own containers. */
+#bg-shapes .tone-0 { color: var(--primary-container); }
+#bg-shapes .tone-1 { color: var(--secondary-container); }
+#bg-shapes .tone-2 { color: var(--tertiary-container); }
+#bg-shapes .tone-3 { color: var(--accent-soft); }
+
+#bg-shapes .bg-shape path {
+  fill: currentColor;
+}
+
+/* Windows reduce motion (or the Snappy setting): the shapes park, spin
+   nothing, and sit quieter so they read as texture, not motion. */
+@media (prefers-reduced-motion: reduce) {
+  #bg-shapes .bg-shape {
+    opacity: 0.45;
+  }
+}
+
+html[data-motion="snappy"] #bg-shapes .bg-shape {
+  opacity: 0.45;
+}

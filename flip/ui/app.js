@@ -2869,6 +2869,9 @@
     var wanted = ["extra", "fast", "snappy"].indexOf(mode) >= 0 ? mode : "normal";
     if (document.documentElement.getAttribute("data-motion") !== wanted) {
       document.documentElement.setAttribute("data-motion", wanted);
+      /* Decorations that run their own clocks (the background shapes) re-read
+         the setting live instead of polling. */
+      window.dispatchEvent(new CustomEvent("flip-motion"));
     }
   }
 

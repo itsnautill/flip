@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="m3.css">
   <link rel="stylesheet" href="refine.css">
   <link rel="stylesheet" href="calendar.css">
+  <link rel="stylesheet" href="expressive.css">
   <!-- The opening intro paints its own near-black stage before the app's first
        frame, so the window never flashes the page background while the light
        is on its way. boot.js takes it from here. -->
@@ -64,8 +65,11 @@
   <script src="about.js" defer></script>
   <script src="app.js" defer></script>
   <script src="m3.js" defer></script>
+  <script src="shapes.js" defer></script>
 </head>
 <body>
+  <!-- The expressive shapes: behind every screen, never clickable. -->
+  <div id="bg-shapes" aria-hidden="true"></div>
   <div id="boot-splash" class="boot-splash" aria-hidden="true">
     <canvas class="boot-glow"></canvas>
   </div>
