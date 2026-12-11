@@ -854,7 +854,6 @@ html[data-m3="on"] .wave-host,
 html[data-m3="on"] .wave-rail,
 html[data-m3="on"] .wave-clip,
 html[data-m3="on"] .wave-track-line,
-html[data-m3="on"] .wave-dot,
 html[data-m3="on"] .wave-host svg {
   pointer-events: none;
 }
@@ -1196,11 +1195,6 @@ html[data-m3="on"] .wave-check svg {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-/* A finished bar keeps its wave and ends on a check instead of a dot. */
-html[data-m3="on"] .wave-host.is-complete .wave-dot {
-  opacity: 0 !important;
 }
 
 html[data-m3="on"] .wave-host.is-complete .wave-check {
@@ -1735,12 +1729,12 @@ html[data-m3="on"] .rail-pill {
     opacity var(--dur-200) var(--ease-standard);
 }
 
-/* Progress length, the fill dot and the wave growth share one timing. */
+/* Progress length, the fill cap and the wave growth share one timing. */
 html[data-m3="on"] .wave-clip {
   transition: clip-path var(--dur-300) var(--ease-standard);
 }
 
-html[data-m3="on"] .wave-dot {
+html[data-m3="on"] .wave-cap {
   transition: transform var(--dur-300) var(--ease-standard),
     opacity var(--dur-100) var(--ease-standard);
 }

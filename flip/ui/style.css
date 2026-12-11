@@ -2720,16 +2720,6 @@ body[data-view]:not([data-view="timer"]) #dots {
 
 .hero-bar {
   margin-top: auto;
-  height: 5px;
-  background: var(--panel-3);
-  overflow: hidden;
-}
-
-.hero-bar span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transition: width var(--t-slow) var(--ease);
 }
 
 /* ---- dashboard: schedule and deadlines ---------------------------------- */

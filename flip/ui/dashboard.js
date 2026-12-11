@@ -273,10 +273,14 @@
       if (info.kind === "now") {
         var span = Math.max(1, lesson.end - lesson.start);
         var done = Math.min(1, Math.max(0, (now - lesson.start) / span));
-        var bar = el("div", "hero-bar");
+        /* The same .dash-progress track the other dashboard cards use: m3's
+           convertBars turns it into the wavy line with a rounded end. */
+        var bar = el("div", "hero-bar dash-progress");
+        var track = el("div", "track");
         var fill = el("span", "");
         fill.style.width = Math.round(done * 100) + "%";
-        bar.appendChild(fill);
+        track.appendChild(fill);
+        bar.appendChild(track);
         body.appendChild(bar);
       }
 

@@ -2117,18 +2117,22 @@ html[data-m3="on"] .wave-active {
   stroke-linejoin: round;
 }
 
-html[data-m3="on"] .wave-dot {
+/* The fill end is a clip cut, so a cap the exact size of the stroke rounds
+   it off without reading as a separate dot. */
+html[data-m3="on"] .wave-cap {
   position: absolute;
   left: 0;
   top: 50%;
-  width: calc(var(--wave-stroke, 4px) + 2px);
-  height: calc(var(--wave-stroke, 4px) + 2px);
-  margin-left: calc((var(--wave-stroke, 4px) + 2px) / -2);
+  width: var(--wave-stroke, 4px);
+  height: var(--wave-stroke, 4px);
   border-radius: var(--r-full);
   background: var(--accent);
-  transform: translate3d(var(--wave-dot-x, 0px), -50%, 0);
-  transition: transform var(--wave-grow-duration) var(--wave-grow-ease),
-    opacity var(--dur-effects-fast) linear;
+  transform: translate3d(
+      calc(var(--wave-cap-x, 0px) - var(--wave-stroke, 4px) / 2),
+      -50%,
+      0
+    );
+  pointer-events: none;
 }
 
 html[data-m3="on"] .day-wave {

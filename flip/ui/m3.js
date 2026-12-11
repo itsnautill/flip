@@ -34,9 +34,9 @@
            .wave-track-line    (the flat light track, full width)
            .wave-clip          (STATIC clip: only its inset changes)
              svg > .wave-flow > .wave-active   (fixed geometry, translate only)
-           .wave-dot           (rides the end of the fill)
+           .wave-cap           (rounds the clipped end of the fill)
 
-     Progress moves the clip and the dot, never the wave. The path is a whole
+     Progress moves the clip, never the wave. The path is a whole
      number of periods long and translates by exactly one wavelength, so the
      loop is invisible and the bar's start and end do not move while it flows. */
 
@@ -93,8 +93,10 @@
     svg.appendChild(flow);
     clip.appendChild(svg);
 
-    var dot = document.createElement("span");
-    dot.className = "wave-dot";
+    /* The clip cuts the stroke flat, so a cap the exact size of the stroke
+       rides the fill's end and rounds it off. */
+    var cap = document.createElement("span");
+    cap.className = "wave-cap";
 
     /* The end marker at 100%: a 2px check inside a small tonal circle, in the
        reserved slot, centred on the wave's baseline. */
@@ -115,7 +117,7 @@
 
     rail.appendChild(track);
     rail.appendChild(clip);
-    rail.appendChild(dot);
+    rail.appendChild(cap);
     rail.appendChild(check);
     host.appendChild(rail);
 
@@ -124,7 +126,7 @@
     this.flow = flow;
     this.active = active;
     this.clip = clip;
-    this.dot = dot;
+    this.cap = cap;
 
     var self = this;
     this.resize = function () {
@@ -175,7 +177,6 @@
     if (!this.width) return;
     var shown = this.indeterminate ? 1 : this.value;
     var w = this.width;
-    var stroke = this.stroke;
 
     /* The wave hosts live inside subtrees that MutationObservers watch, and
        a redraw writes style attributes; redrawing the same progress would
@@ -187,23 +188,22 @@
     this.drawnIndeterminate = this.indeterminate;
     this.drawnAmpKey = ampKey;
 
-    /* Flat only at 0%: a finished bar keeps its wave and swaps the end dot for
-       a check, so 100% does not read as an empty track. */
+    /* Flat only at 0%: a finished bar keeps its wave and ends on a check, so
+       100% does not read as an empty track. */
     var ease = this.indeterminate ? 1 : Math.min(1, Math.max(0, shown) / 0.08);
     var amp = reduced() ? 0 : this.amp * Math.pow(ease, 0.55);
     var fill = w * shown;
     var complete = !this.indeterminate && shown >= 0.995;
-    var dotGap = shown > 0.01 && !complete ? stroke + 4 : 0;
 
-    this.host.style.setProperty("--wave-fill", Math.max(0, fill - dotGap) + "px");
-    this.host.style.setProperty("--wave-dot-x", fill + "px");
+    this.host.style.setProperty("--wave-fill", fill + "px");
+    this.host.style.setProperty("--wave-cap-x", fill + "px");
     this.host.classList.toggle("is-complete", complete);
     this.clip.style.visibility = shown <= 0 ? "hidden" : "";
     /* Nothing is drawn at zero, so the flowing path underneath is stopped
        rather than invalidating layout every frame until the first bit of
        progress arrives. */
     this.host.classList.toggle("wave-idle", shown <= 0);
-    this.dot.style.opacity = shown > 0.01 && !complete ? "1" : "0";
+    this.cap.style.opacity = shown <= 0 ? "0" : "1";
 
     /* Rebuild the path only when its shape actually changed; the CSS transform
        animation keeps running through it, so the wave never restarts. */
