@@ -332,9 +332,9 @@
     if (!layer) return;
     spawn();
 
-    var saved = "spin";
+    var saved = "float";
     try {
-      saved = window.localStorage.getItem("flip.bgShapes") || "spin";
+      saved = window.localStorage.getItem("flip.bgShapes") || "float";
     } catch (_) {}
     floating = saved === "float";
     if (floating && !still()) {
