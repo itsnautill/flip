@@ -3135,8 +3135,16 @@
         var cards = fresh.querySelectorAll(
           ".widget, .task, .day-col, .setting-row, .list-group"
         );
-        var wave = Math.min(cards.length, 7);
-        for (var s = 0; s < wave; s++) {
+        /* The cap counts top-level items only: a card inside a column or
+           group is already covered by its ancestor's wave slot. Without
+           this the slots fill up with the first columns' inner cards and
+           the last day column pops in unanimated. */
+        var wave = 0;
+        var picked = [];
+        for (var s = 0; s < cards.length && wave < 7; s++) {
+          for (var p = 0; p < picked.length && !picked[p].contains(cards[s]); p++);
+          if (p < picked.length) continue;
+          picked.push(cards[s]);
           fresh._flipStagger.push(
             cards[s].animate(
               [
@@ -3145,12 +3153,13 @@
               ],
               {
                 duration: cardDur,
-                delay: step * s,
+                delay: step * wave,
                 easing: "cubic-bezier(0.2, 0.75, 0.25, 1)",
                 fill: "backwards"
               }
             )
           );
+          wave++;
         }
       }
     }
