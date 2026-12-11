@@ -88,9 +88,14 @@
     currentPalette = nextPalette;
     var root = document.documentElement;
     var before = root.getAttribute("data-theme") + "|" + (root.getAttribute("data-palette") || "");
-    crossfadeTheme(function () {
+    var changed = before !== nextMode + "|" + nextPalette;
+    var paint = function () {
       window.FlipThemes.paint(nextMode, nextPalette);
-    });
+    };
+    /* Only a real theme change crossfades — the same theme arriving again
+       (every snapshot render) must stay free of side effects. */
+    if (changed) crossfadeTheme(paint);
+    else paint();
     var after = root.getAttribute("data-theme") + "|" + (root.getAttribute("data-palette") || "");
     if (before !== after) {
       /* Subject colours and the accent are derived per theme, so anything
@@ -695,11 +700,18 @@
      come from the shared colour helper, so the app and the timetable agree. */
   function applyAccent(hue) {
     if (!window.FlipColor) return;
-    crossfadeTheme(function () {
+    /* Rendering re-applies the same hue constantly — only a change crossfades. */
+    var rounded = String(Math.round(Number(hue)));
+    var changed = document.documentElement.getAttribute("data-accent-hue") !== rounded;
+    if (changed) {
+      crossfadeTheme(function () {
+        window.FlipColor.applyAccent(hue);
+      });
+    } else {
       window.FlipColor.applyAccent(hue);
-    });
+    }
     try {
-      window.localStorage.setItem("flip.accentHue", String(Math.round(Number(hue))));
+      window.localStorage.setItem("flip.accentHue", rounded);
     } catch (_) {
       /* storage can be refused; the snapshot still paints the accent */
     }
@@ -3068,7 +3080,7 @@
           { opacity: 1, transform: "scale(1)" },
           { opacity: 0, transform: "scale(0.985) translateY(4px)" }
         ],
-        { duration: 190, easing: "var(--ease-exit)", fill: "both" }
+        { duration: 190, easing: "cubic-bezier(0.3, 0, 0.8, 0.15)", fill: "both" }
       );
       leaving._flipExit = out;
       out.finished

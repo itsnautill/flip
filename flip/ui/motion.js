@@ -46,8 +46,15 @@
     return kind === "panel" ? 280 : 160;
   }
 
+  /* WAAPI cannot resolve var() easings, so the tokens from tokens.css are
+     repeated here as literals (tokens.css remains the source of truth for
+     the stylesheet's own transitions). */
+  var EASE_EXIT = "cubic-bezier(0.3, 0, 0.8, 0.15)";
+  var SPRING_SMALL = "linear(0, 0.12, 0.33, 0.55, 0.74, 0.88, 0.96, 1.005, 1.01, 1.005, 1.001, 1)";
+  var SPRING_PANEL = "linear(0, 0.09, 0.27, 0.51, 0.73, 0.9, 1.005, 1.04, 1.033, 1.015, 1.003, 0.998, 0.997, 0.998, 0.999, 1)";
+
   function spring(kind) {
-    return kind === "panel" ? "var(--spring-spatial-default)" : "var(--spring-effects-default)";
+    return kind === "panel" ? SPRING_PANEL : SPRING_SMALL;
   }
 
   /* Where the last pointerdown landed. A menu or dialog opened within a
@@ -98,7 +105,7 @@
           { opacity: 1, transform: "scale(1)" },
           { opacity: 0, transform: "scale(.92)" }
         ],
-        { duration: Math.round(dur("panel") * 0.7), easing: "var(--ease-exit)", fill: "both" }
+        { duration: Math.round(dur("panel") * 0.7), easing: EASE_EXIT, fill: "both" }
       );
       out.finished.then(function () { if (done) done(); }).catch(function () { if (done) done(); });
     };
@@ -181,7 +188,7 @@
           { opacity: 1, transform: "scale(1)" },
           { opacity: 0, transform: "scale(.9)" }
         ],
-        { duration: Math.round(dur("small") * 0.8), easing: "var(--ease-exit)", fill: "both" }
+        { duration: Math.round(dur("small") * 0.8), easing: EASE_EXIT, fill: "both" }
       );
       gone.finished.then(function (node) {
         return function () { if (node.parentNode) node.parentNode.removeChild(node); };
