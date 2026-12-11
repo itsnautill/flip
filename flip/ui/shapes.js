@@ -138,6 +138,7 @@
   var raf = 0;
   var last = 0;
   var reduced = false;
+  var covered = false; /* a dialog overlay is open: the shapes are hidden behind it */
   var vw = 0, vh = 0;
 
   function still() {
@@ -246,7 +247,10 @@
 
   function frame(now) {
     raf = 0;
-    if (!running) return;
+    if (!running || covered) {
+      running = false;
+      return;
+    }
     if (document.hidden) {
       /* The window is hidden or minimised: stop the clock, resume on wake. */
       last = 0;
@@ -282,7 +286,7 @@
   }
 
   function ensureRunning() {
-    if (running || still()) return;
+    if (running || still() || covered) return;
     running = true;
     last = 0;
     if (!raf) raf = requestAnimationFrame(frame);
@@ -326,6 +330,32 @@
     layer = document.getElementById("bg-shapes");
     if (!layer) return;
     spawn();
+
+    /* Every dialog (settings, pickers, the language sheet) hangs an .overlay
+       off #modal-root and fully covers the window, so spinning the shapes
+       behind it only pays to re-render the two stacked frosted layers above
+       them — the worst FPS sink on weaker GPUs. Park the loop while one is
+       open and wake it when the last one leaves. */
+    var modalRoot = document.getElementById("modal-root");
+    if (modalRoot) {
+      var syncCover = function () {
+        var now = !!modalRoot.querySelector(".overlay");
+        if (now === covered) return;
+        covered = now;
+        if (covered) {
+          running = false;
+          if (raf) cancelAnimationFrame(raf);
+          raf = 0;
+        } else if (!still()) {
+          last = 0;
+          ensureRunning();
+        }
+      };
+      if (window.MutationObserver) {
+        new MutationObserver(syncCover).observe(modalRoot, { childList: true });
+      }
+      syncCover();
+    }
 
     var saved = "float";
     try {
