@@ -87,6 +87,14 @@ html[data-m3="on"] #tasks {
   padding-top: calc(var(--header-top) + 10px);
 }
 
+/* The timer stage never scrolls under the bars: it is one centred column,
+   so the pull-up only clipped the tiles at the top and pushed the dots off
+   the bottom. It keeps the old geometry instead. */
+html[data-m3="on"][data-stage="timer"] #stage,
+html[data-m3="on"][data-stage="clock"] #stage {
+  top: var(--header-top);
+}
+
 html[data-m3="on"] #tabs,
 html[data-m3="on"] .chrome-right {
   pointer-events: auto;
@@ -244,4 +252,85 @@ html[data-m3="on"] .tt-toolbar .check:has(input:checked) {
 html[data-m3="on"] .tt-toolbar .check:has(input:disabled) {
   opacity: 0.45;
   cursor: default;
+}
+
+/* ======================================================================
+   4. Frosted surfaces
+   Cards, widgets, header chips and menus are real frosted glass: a
+   translucent tonal fill plus backdrop blur, so the background shapes
+   smear softly underneath instead of showing through as crisp cut-outs.
+   Blur is kept off nested pieces (a task inside a day column, buttons on
+   a card) - they sit on an already-frosted surface and stacked backdrop
+   filters only cost frame time.
+   ====================================================================== */
+
+html[data-m3="on"] .widget,
+html[data-m3="on"] .day-col,
+html[data-m3="on"] .suggestion,
+html[data-m3="on"] .list-group,
+html[data-m3="on"] .setting-row,
+html[data-m3="on"] .week-bar {
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  backdrop-filter: blur(16px) saturate(130%);
+  border: 1px solid color-mix(in srgb, var(--outline) 16%, transparent);
+}
+
+/* Pieces that sit on a frosted card: a heavier tint reads as thickness
+   without paying for a second blur layer. */
+html[data-m3="on"] .task {
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Header chips float straight on the page, so they frost on their own. */
+html[data-m3="on"] .head-actions .filter-btn,
+html[data-m3="on"] .head-actions .check,
+html[data-m3="on"] .head-actions .seg {
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(12px) saturate(130%);
+}
+
+/* Menus and dialogs float over content, where frost matters most. */
+html[data-m3="on"] .modal,
+html[data-m3="on"] .filter-menu {
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+  background: var(--glass-fill-strong);
+}
+
+/* Windows reduce motion or the Snappy setting: drop the blur, keep the
+   tint, so the surfaces stay readable without the compositor cost. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-m3="on"] .widget,
+  html[data-m3="on"] .day-col,
+  html[data-m3="on"] .suggestion,
+  html[data-m3="on"] .list-group,
+  html[data-m3="on"] .setting-row,
+  html[data-m3="on"] .week-bar,
+  html[data-m3="on"] .head-actions .filter-btn,
+  html[data-m3="on"] .head-actions .check,
+  html[data-m3="on"] .head-actions .seg,
+  html[data-m3="on"] .modal,
+  html[data-m3="on"] .filter-menu {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--glass-fill-strong);
+  }
+}
+
+html[data-motion="snappy"] .widget,
+html[data-motion="snappy"] .day-col,
+html[data-motion="snappy"] .suggestion,
+html[data-motion="snappy"] .list-group,
+html[data-motion="snappy"] .setting-row,
+html[data-motion="snappy"] .week-bar,
+html[data-motion="snappy"] .head-actions .filter-btn,
+html[data-motion="snappy"] .head-actions .check,
+html[data-motion="snappy"] .head-actions .seg,
+html[data-motion="snappy"] .modal,
+html[data-motion="snappy"] .filter-menu {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--glass-fill-strong);
 }
