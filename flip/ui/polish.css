@@ -7059,3 +7059,89 @@ html[data-m3="on"] .toast-stack .toast .btn {
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
+
+/* ---- the polish layer: states and details ------------------------------- */
+
+/* Keyboard focus reads the same everywhere: one soft ring, never the browser
+   default. Pointer clicks do not draw it. */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--shape-small, 8px);
+}
+
+button:focus-visible,
+[role="tab"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-offset: 2px;
+}
+
+/* Disabled controls keep their shape but step out of the conversation. */
+button:disabled,
+[disabled],
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: .45;
+  pointer-events: none;
+}
+
+/* Every scrollable surface gets the same quiet bar: hairline track, rounded
+   thumb that wakes on hover. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--on-surface) 18%, transparent);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--on-surface) 30%, transparent);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Changing numbers never shuffle their neighbours. */
+.focus-chip-time,
+.streak-count,
+.tt-time,
+.chip-time,
+.week-range,
+.figure-value,
+.deadline-when,
+.day-head span,
+.list-group h3 span {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Long names degrade with grace, never break the row. */
+.task-title,
+.chip,
+.deadline-text .link-btn,
+.deadline-subject,
+.day-head strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deadline-text {
+  min-width: 0;
+}
