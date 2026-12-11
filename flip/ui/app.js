@@ -56,6 +56,30 @@
   var currentMode = "light";
   var currentPalette = "";
 
+  /* Theme and accent changes crossfade instead of snapping: for a short
+     window a class turns every colour property into a transition while the
+     new palette lands. Snappy (and Windows reduce motion) keeps the instant
+     swap. Dragging the hue keeps the class alive, so the colours roll along
+     with the slider instead of strobing. */
+  var themeFadeTimer = null;
+  function crossfadeTheme(mutate) {
+    var root = document.documentElement;
+    if (!window.FlipMotion || FlipMotion.still()) {
+      mutate();
+      return;
+    }
+    if (!root.classList.contains("theme-fade")) {
+      root.classList.add("theme-fade");
+      void root.offsetWidth;
+    }
+    mutate();
+    if (themeFadeTimer) clearTimeout(themeFadeTimer);
+    themeFadeTimer = setTimeout(function () {
+      root.classList.remove("theme-fade");
+      themeFadeTimer = null;
+    }, 380);
+  }
+
   function applyTheme(mode, palette) {
     if (!window.FlipThemes) return;
     var nextMode = window.FlipThemes.modeKnown(mode) ? String(mode) : "light";
@@ -64,7 +88,9 @@
     currentPalette = nextPalette;
     var root = document.documentElement;
     var before = root.getAttribute("data-theme") + "|" + (root.getAttribute("data-palette") || "");
-    window.FlipThemes.paint(nextMode, nextPalette);
+    crossfadeTheme(function () {
+      window.FlipThemes.paint(nextMode, nextPalette);
+    });
     var after = root.getAttribute("data-theme") + "|" + (root.getAttribute("data-palette") || "");
     if (before !== after) {
       /* Subject colours and the accent are derived per theme, so anything
@@ -233,7 +259,17 @@
       Boolean(snap && snap.timerFocus) && (state === "running" || state === "paused");
     var focus = Boolean(snap && snap.focusActive);
     var on = focus || counted;
-    focusChip.hidden = !on;
+    if (focusChip.hidden === on) {
+      /* The chip rises into the row when a session starts and slips out when
+         it ends, instead of teleporting through display:none. */
+      if (window.FlipMotion && on) {
+        FlipMotion.run(focusChip, [
+          { opacity: 0, transform: "translateY(6px) scale(.9)" },
+          { opacity: 1, transform: "translateY(0) scale(1)" }
+        ]);
+      }
+      focusChip.hidden = !on;
+    }
     focusChip.classList.toggle("paused", Boolean(on && state === "paused"));
     if (!on) return;
     focusChipTime.textContent =
@@ -659,7 +695,9 @@
      come from the shared colour helper, so the app and the timetable agree. */
   function applyAccent(hue) {
     if (!window.FlipColor) return;
-    window.FlipColor.applyAccent(hue);
+    crossfadeTheme(function () {
+      window.FlipColor.applyAccent(hue);
+    });
     try {
       window.localStorage.setItem("flip.accentHue", String(Math.round(Number(hue))));
     } catch (_) {
@@ -3000,13 +3038,53 @@
       else window.Dashboard.hide();
     }
 
+    var leaving = document.querySelector(".view.active:not([hidden])");
     Array.prototype.forEach.call(document.querySelectorAll(".view"), function (section) {
       var active = section.dataset.view === name;
       section.classList.toggle("active", active);
-      section.hidden = !active;
+      if (active) {
+        /* A still-running exit animation would hold this view invisible —
+           cancel it so the entry starts from full opacity. */
+        if (section._flipExit) {
+          section._flipExit.cancel();
+          section._flipExit = null;
+        }
+        section.hidden = false;
+      }
     });
     paintTabs(name);
     layoutChrome();
+
+    /* The old view leaves in place: a short fade and settle instead of
+       vanishing. Snappy (and Windows reduce motion) hides it straight away. */
+    if (
+      leaving &&
+      leaving.dataset.view !== name &&
+      window.FlipMotion &&
+      !FlipMotion.still()
+    ) {
+      var out = leaving.animate(
+        [
+          { opacity: 1, transform: "scale(1)" },
+          { opacity: 0, transform: "scale(0.985) translateY(4px)" }
+        ],
+        { duration: 190, easing: "var(--ease-exit)", fill: "both" }
+      );
+      leaving._flipExit = out;
+      out.finished
+        .then(function () {
+          if (!leaving.classList.contains("active")) {
+            leaving.hidden = true;
+          }
+          out.cancel();
+          leaving._flipExit = null;
+        })
+        .catch(function () {
+          leaving._flipExit = null;
+        });
+    } else if (leaving && leaving.dataset.view !== name) {
+      leaving.hidden = true;
+    }
 
     if (!booting) playSound("tab-switch");
     var fresh = document.querySelector('.view[data-view="' + name + '"]');
