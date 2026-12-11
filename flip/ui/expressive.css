@@ -289,6 +289,15 @@ html[data-m3="on"] .filter-menu {
   background: var(--glass-fill-strong);
 }
 
+/* Anything nested inside a dialog sits on that frosted surface already, so
+   its own blur only re-samples on every scroll frame — the settings rows
+   visibly lagged behind the pane. A heavier tint reads the same. */
+html[data-m3="on"] .modal :is(.widget, .day-col, .suggestion, .list-group, .setting-row, .week-bar) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--glass-fill-strong);
+}
+
 /* Windows reduce motion or the Snappy setting: drop the blur, keep the
    tint, so the surfaces stay readable without the compositor cost. */
 @media (prefers-reduced-motion: reduce) {
