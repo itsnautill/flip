@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
-  "notes": "Month calendar view, right-click menus with exact-time editing on lessons and tasks (Alt-drag snaps to the minute), the greeting name settings, and the Paper and Ember palettes now look properly different. Many speedups: the app idles without repainting, tabs and audio devices open faster, and the stripe that appeared after resizing a calendar block is gone.",
-  "url": "https://github.com/itsnautill/flip/releases/download/v1.5.0/Flip_1.5.0_x64-setup.exe"
+  "version": "1.5.1",
+  "notes": "A new expressive background of seventeen spinning shapes behind frosted glass, four re-timed motion levels, the streak celebration cutscene with fireworks and a share card, a floating clock overlay, and a guided tour that advances only when you do the step. Scrolling Settings no longer lags, the Tasks page no longer teleports, and dialogs park the background shapes so weaker GPUs keep their FPS.",
+  "url": "https://github.com/itsnautill/flip/releases/download/v1.5.1/Flip_1.5.1_x64-setup.exe"
 }
