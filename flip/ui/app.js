@@ -3062,6 +3062,7 @@
           section._flipExit = null;
         }
         section.hidden = false;
+        pinTop(section);
       }
     });
     paintTabs(name);
@@ -4261,8 +4262,22 @@
      Board.on hands them whatever data has already arrived. */
   var sectionsReady = false;
 
-  function warmSections() {
-    if (sectionsReady) return;
+  /* A view always opens at its top. The webview can scroll a freshly shown
+     pane to its old offset — or straight to the bottom (~100ms after display,
+     no focus or script involved, and it happens with every motion setting) —
+     so hold the top for a beat. A later deliberate scroll (the keyboard-focus
+     helper, at 260ms) still wins. */
+  function pinTop(section) {
+    section.scrollTop = 0;
+    requestAnimationFrame(function () {
+      if (!section.hidden) section.scrollTop = 0;
+    });
+    setTimeout(function () {
+      if (!section.hidden) section.scrollTop = 0;
+    }, 200);
+  }
+
+  function warmSections() {    if (sectionsReady) return;
     sectionsReady = true;
     window.Timetable.init();
     if (window.Calendar) window.Calendar.init();
