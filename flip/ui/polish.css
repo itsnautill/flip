@@ -980,7 +980,7 @@ body {
 }
 
 .seg-btn {
-  border-radius: 9px;
+  border-radius: 8px;
   font-weight: 600;
   transition: background calc(.16s * var(--speed, 1)) ease,
     color calc(.16s * var(--speed, 1)) ease;
@@ -997,7 +997,7 @@ input[type="number"],
 input[type="time"],
 textarea,
 select {
-  border-radius: 10px;
+  border-radius: 12px;
   border-color: var(--line);
   background: var(--panel);
 }
@@ -1111,7 +1111,7 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
   min-height: 38px;
   padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
   color: var(--ink-soft);
   font-size: 14px;
@@ -1222,7 +1222,7 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--panel);
   cursor: pointer;
   text-align: left;
@@ -1244,7 +1244,7 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
   display: grid;
   gap: 8px;
   padding: 8px;
-  border-radius: 9px;
+  border-radius: 8px;
   border: 1px solid var(--tp-line);
   background: var(--tp-bg);
 }
@@ -1464,7 +1464,7 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
 #timer-tools .icon-btn {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: 16px;
 }
 
 /* The mode switch sits on top of the clock, so it stays quiet until touched. */
@@ -1657,7 +1657,7 @@ html[data-touch="on"] .switch[aria-checked="true"]::after {
   max-width: 100%;
   padding: 13px 18px 15px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--panel);
   box-shadow: var(--shadow);
   overflow: hidden;
@@ -2337,7 +2337,7 @@ html[data-motion="extra"] .modal {
   gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--panel-2);
   font-size: var(--fs-meta);
 }
@@ -2347,7 +2347,7 @@ html[data-motion="extra"] .modal {
   gap: 8px;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--panel-2);
   font-size: var(--fs-meta);
   line-height: 1.45;
@@ -2466,7 +2466,7 @@ html[data-motion="extra"] .modal {
 .timer-set .preset-grid .chip-btn {
   width: 100%;
   min-height: 42px;
-  border-radius: 10px;
+  border-radius: 12px;
   font-weight: 600;
 }
 
@@ -2485,7 +2485,7 @@ html[data-motion="extra"] .modal {
   padding: 10px 12px;
   border: 1px solid var(--line-2);
   border-left: 3px solid var(--danger);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--panel-2);
   color: var(--ink);
   font-size: 13px;
@@ -2558,7 +2558,7 @@ html[data-motion="extra"] .modal {
   .tab {
     min-height: 46px;
     padding: 0 6px;
-    border-radius: 10px;
+    border-radius: 12px;
     font-size: 12px;
     text-align: center;
   }
@@ -2631,7 +2631,7 @@ html[data-motion="extra"] .modal {
   .modal {
     width: calc(100vw - 20px);
     max-height: calc(100dvh - 28px);
-    border-radius: 18px !important;
+    border-radius: 16px !important;
   }
 
   .settings {
@@ -2702,7 +2702,7 @@ input[type="tel"] {
   min-height: 40px;
   padding: 8px 12px;
   border: 1px solid var(--line-2);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--panel);
   color: var(--ink);
   font-size: 14px;
@@ -2732,7 +2732,7 @@ input[type="tel"]:focus-visible {
 .settings-pane input[type="text"],
 .settings-pane input[type="password"],
 .settings-pane input[type="url"] {
-  border-radius: 10px;
+  border-radius: 12px;
 }
 /* ==========================================================================
    Settings: one scroll area, top-aligned, full-screen sheet on a phone
@@ -3102,7 +3102,7 @@ input[type="tel"]:focus-visible {
   height: 26px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
   color: var(--subj-ink, var(--ink));
   opacity: .55;
@@ -3218,7 +3218,7 @@ input[type="tel"]:focus-visible {
   gap: 8px;
   padding: 0 10px;
   margin: 0 -10px;
-  border-radius: 10px;
+  border-radius: 12px;
   color: var(--ink);
   font-size: 13px;
   font-weight: 600;
@@ -3265,7 +3265,7 @@ input[type="tel"]:focus-visible {
   min-height: 140px;
   padding: 10px 12px;
   border: 1px solid var(--line-2);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--panel);
   color: var(--ink);
   font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
@@ -3296,7 +3296,7 @@ input[type="tel"]:focus-visible {
     max-width: 100vw;
     max-height: 88dvh;
     margin: 0;
-    border-radius: 18px 18px 0 0;
+    border-radius: 16px 16px 0 0;
     padding-bottom: var(--safe-bottom);
   }
 
@@ -3736,7 +3736,7 @@ h1 {
 .data-block,
 .empty {
   border: 1px solid var(--line);
-  border-radius: 18px !important;
+  border-radius: 16px !important;
   background: var(--panel);
 }
 
@@ -5206,7 +5206,7 @@ html[data-touch="on"] .volume-range::-webkit-slider-thumb {
 html[data-touch="on"] .cue-preview {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 html[data-touch="on"] .cue-preview svg {
@@ -5242,7 +5242,7 @@ html[data-touch="on"] .cue-row {
   gap: 8px;
   padding: 30px 46px 26px;
   border: 1px solid rgba(255, 172, 96, 0.34);
-  border-radius: 26px;
+  border-radius: 28px;
   background: linear-gradient(170deg, #2a1b12, #1a100b);
   box-shadow:
     0 24px 70px rgba(0, 0, 0, 0.45),
@@ -5310,7 +5310,7 @@ body.streak-shake {
   gap: 8px;
   height: 38px;
   padding: 0 11px;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--ink);
@@ -5468,7 +5468,7 @@ html[data-m3="on"] #streak-chip:hover {
 .streak-pop-risk {
   margin: 8px 0 0;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: rgba(255, 149, 0, 0.12);
   border: 1px solid rgba(255, 149, 0, 0.35);
   font-size: 11.5px;
@@ -5480,7 +5480,7 @@ html[data-m3="on"] #streak-chip:hover {
   margin-top: 12px;
   width: 100%;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--panel-2);
   color: var(--ink);
@@ -6845,7 +6845,7 @@ html[data-m3="on"] .toast-stack .toast .btn {
   height: 34px;
   padding: 0;
   border: 1px solid var(--line-2);
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
   cursor: pointer;
 }
@@ -6856,7 +6856,7 @@ html[data-m3="on"] .toast-stack .toast .btn {
 
 .name-swatch::-webkit-color-swatch {
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
 }
 
 .name-grad {
@@ -6895,7 +6895,7 @@ html[data-m3="on"] .toast-stack .toast .btn {
   height: 32px;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   cursor: pointer;
   transition: transform .15s ease, box-shadow .15s ease;
 }
@@ -6922,7 +6922,7 @@ html[data-m3="on"] .toast-stack .toast .btn {
   min-height: 36px;
   padding: 0 12px;
   border: 1px solid var(--line-2);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--panel);
   color: var(--ink);
   font-size: 14px;

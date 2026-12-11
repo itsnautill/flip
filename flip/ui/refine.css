@@ -222,7 +222,7 @@ html[data-m3="on"] #tabs-pill {
     max-width: none;
     margin: 0;
     padding: 6px 10px;
-    border-radius: 10px;
+    border-radius: 12px;
     background: color-mix(in srgb, var(--surface-container-high) 96%, transparent);
     color: var(--on-surface);
     box-shadow: inset 0 1px 0 var(--glass-edge), 0 14px 30px -20px rgba(0, 0, 0, 0.6);
@@ -495,7 +495,7 @@ html[data-m3="on"] #stage .card {
   aspect-ratio: 5 / 6;
   /* The original depth: three tile widths back. Same motion as main. */
   perspective: calc(var(--w) * 3);
-  border-radius: 26px;
+  border-radius: 28px;
   background: var(--surface-container-lowest);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-surface) 6%, transparent),
     0 26px 50px -38px rgba(0, 0, 0, 0.7);
@@ -727,7 +727,7 @@ html[data-m3="on"] .tt-time {
   min-width: 120px;
   width: 132px;
   padding: 10px 12px;
-  border-radius: 18px;
+  border-radius: 16px;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -1898,7 +1898,7 @@ html[data-motion="extra"] .settings-pane.pane-enter {
   width: 0;
   height: 0;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--panel-2);
   opacity: 0;
   pointer-events: none;
@@ -2022,7 +2022,7 @@ html[data-m3="on"] .tt-corner {
 
 html[data-m3="on"] .tt-head,
 html[data-m3="on"] .tt-head.today {
-  border-radius: 18px !important;
+  border-radius: 16px !important;
 }
 
 /* Today used to be a pink pill floating over plain cells while the cells in
@@ -2040,7 +2040,7 @@ html[data-m3="on"] .tt-head.today .tt-head-menu {
 }
 
 html[data-m3="on"] .tt-break {
-  border-radius: 18px !important;
+  border-radius: 16px !important;
   background: color-mix(in srgb, var(--surface-container-high) 50%, transparent) !important;
   box-shadow: inset 0 0 0 1px var(--glass-edge) !important;
 }
@@ -2142,7 +2142,7 @@ html[data-m3="on"] .theme-card[aria-checked="true"] {
   flex-direction: column;
   gap: 4px;
   padding: 5px 4px;
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--panel-2);
 }
 
