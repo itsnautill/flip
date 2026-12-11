@@ -990,46 +990,6 @@
     paint();
   }
 
-  /* ------------------------------------------- today in view on the board */
-
-  /* The columns stay in calendar order, so on a narrow window today can sit in
-     a later row; bring it into view instead of moving it to the front. */
-  function wireTodayScroll() {
-    var board = document.getElementById("task-board");
-    var view = document.getElementById("tasks");
-    if (!board || !view) return;
-
-    /* Below 520px the board is one column per row, so today is simply further
-       down the list and "in view" means the bottom of the page: opening the tab
-       dropped the user at the end of the week. A stacked board starts at the
-       top like any other list. */
-    function stacked() {
-      var style = window.getComputedStyle(board);
-      return style.display === "grid" && style.gridTemplateColumns.split(" ").length < 2;
-    }
-
-    function focus() {
-      var column = board.querySelector(".day-col.today");
-      if (!column || board.hidden) return;
-      if (stacked()) {
-        view.scrollTop = 0;
-        return;
-      }
-      var head = column.querySelector(".day-head") || column;
-      var viewBox = view.getBoundingClientRect();
-      var headBox = head.getBoundingClientRect();
-      var inset = 76;
-      if (headBox.top < viewBox.top + 8 || headBox.top > viewBox.bottom - 120) {
-        view.scrollTop += headBox.top - viewBox.top - inset;
-      }
-    }
-
-    var tab = document.getElementById("tab-tasks");
-    if (tab) tab.addEventListener("click", function () { setTimeout(focus, 90); });
-    window.addEventListener("resize", function () { if (!view.hidden) setTimeout(focus, 120); });
-    focus();
-  }
-
   /* ------------------------------------------------ idle clock glide */
 
   /* After ten quiet seconds in Timer view the chrome fades and the tiles glide
@@ -1149,7 +1109,6 @@
     wireIdleGlide();
     wireTasksExtras();
     wireLaneHeight();
-    wireTodayScroll();
     wireScrollFill();
   }
 
