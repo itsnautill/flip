@@ -1,9 +1,9 @@
 /* Flip — the expressive background shapes.
 
-   A handful of Material 3 Expressive-style shapes (cookies, clover, flower,
-   sunny, burst, soft burst, puffy, pill, arch, gem, heart) live behind all
-   content. They spin around their own centres forever; with the Floating
-   setting on they also rise up the screen and respawn below it.
+   The seventeen simple shapes from the design's shape sheet (circle, diamond,
+   fan, pentagon, arch, hexagon, dome, squircle, square, flower, triangles,
+   gem, egg, pill, scallops) live behind all content in accent tints. With
+   the Floating setting on they rise up the screen and respawn below it.
 
    Everything animates with transform only, one shared requestAnimationFrame
    loop, the same handful of elements reused for the whole session. The loop
@@ -64,29 +64,6 @@
     return d + "Z";
   }
 
-  /* A burst: alternating spike tips and valleys, rounded on both ends.
-     tips = number of points; depth = how far the valleys cut in (0..1). */
-  function burstPath(tips, depth, rot) {
-    var cx = 50, cy = 50, outer = 47, inner = outer * (1 - depth);
-    var step = Math.PI / tips;
-    var start = (rot || 0) - Math.PI / 2;
-    var d = "";
-    var prev = null;
-    for (var i = 0; i <= tips * 2; i++) {
-      var r = i % 2 === 0 ? outer : inner;
-      var p = pt(cx, cy, r, start + i * step);
-      if (!prev) {
-        d = "M" + p[0].toFixed(2) + " " + p[1].toFixed(2);
-      } else {
-        /* round each leg with a slight curve so spikes read soft */
-        var mx = (prev[0] + p[0]) / 2, my = (prev[1] + p[1]) / 2;
-        d += "Q" + mx.toFixed(2) + " " + my.toFixed(2) + " " + p[0].toFixed(2) + " " + p[1].toFixed(2);
-      }
-      prev = p;
-    }
-    return d + "Z";
-  }
-
   function superellipse(n) {
     /* puffy: a squircle that bulges past its bounding box corners */
     var d = "";
@@ -102,28 +79,46 @@
   }
 
   var GEMS = {
-    /* 4-sided cookie, soft */
-    "cookie-4": function () { return cookiePath(4, 0.34, Math.PI / 4); },
-    "cookie-6": function () { return cookiePath(6, 0.3, 0); },
-    "cookie-7": function () { return cookiePath(7, 0.28, 0.2); },
-    "cookie-9": function () { return cookiePath(9, 0.26, 0.1); },
-    "cookie-12": function () { return cookiePath(12, 0.24, 0); },
-    "clover": function () { return polarPath(0.72, 0.28, 4, 0); },
-    "flower": function () { return polarPath(0.78, 0.22, 6, 0); },
-    "sunny": function () { return polarPath(0.86, 0.14, 12, 0); },
-    "burst": function () { return burstPath(8, 0.42, 0.35); },
-    "soft-burst": function () { return burstPath(6, 0.26, 0.5); },
-    "puffy": function () { return superellipse(3.2); },
-    "pill": function () {
-      return "M26 18h48a32 32 0 0 1 0 64H26a32 32 0 0 1 0-64Z";
+    /* The shape sheet, 1:1: the seventeen simple/soft shapes the design
+       kept — no spiky bursts, no daisies, no clover, no heart. Cookie
+       rounding is in pixels of the 100x100 box. */
+    "circle": function () {
+      return "M12 50a38 38 0 1 0 76 0a38 38 0 1 0-76 0Z";
     },
+    /* rounded diamond, point up */
+    "diamond": function () { return cookiePath(4, 18, 0); },
+    /* fan: a quarter disc, right angle at the bottom left */
+    "fan": function () {
+      return "M18 29L18 80Q18 88 26 88L76 88Q84 88 83.6 81.1A66 66 0 0 0 24.9 22.4Q18 22 18 29Z";
+    },
+    "pentagon": function () { return cookiePath(5, 12, 0); },
     "arch": function () {
       return "M14 96V46a36 36 0 0 1 72 0v50Z";
     },
-    "gem": function () { return cookiePath(6, 0.12, Math.PI / 6); },
-    "heart": function () {
-      return "M50 88C22 68 8 52 8 34 8 20 19 10 32 10c8 0 14 4 18 10 4-6 10-10 18-10 13 0 24 10 24 24 0 18-14 34-42 54Z";
-    }
+    "hexagon": function () { return cookiePath(6, 13, Math.PI / 6); },
+    /* dome: half disc, flat bottom */
+    "dome": function () {
+      return "M12 76A38 38 0 0 1 88 76L88 78Q88 82 84 82H16Q12 82 12 78Z";
+    },
+    /* squircle that bulges past its corners */
+    "puffy": function () { return superellipse(3.2); },
+    "square": function () {
+      return "M32 12H68Q88 12 88 32V68Q88 88 68 88H32Q12 88 12 68V32Q12 12 32 12Z";
+    },
+    /* eight rounded petals with soft notches */
+    "flower": function () { return polarPath(0.78, 0.22, 8, 0); },
+    "triangle": function () { return cookiePath(3, 12, 0); },
+    /* gem: soft pentagon, point down */
+    "gem": function () { return cookiePath(5, 9, Math.PI); },
+    "egg": function () {
+      return "M50 10C70 10 84 28 84 50C84 72 70 90 50 90C30 90 16 72 16 50C16 28 30 10 50 10Z";
+    },
+    /* pill standing up: two stacked lobes with a soft waist */
+    "pill": function () { return polarPath(0.7, 0.3, 2, 0); },
+    /* a triangle so soft it reads as a blob */
+    "soft-triangle": function () { return cookiePath(3, 30, 0); },
+    "scallop-8": function () { return polarPath(0.87, 0.13, 9, 0.3); },
+    "scallop-12": function () { return polarPath(0.9, 0.1, 12, 0); }
   };
 
   var SHAPE_NAMES = Object.keys(GEMS);
